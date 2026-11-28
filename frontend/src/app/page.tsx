@@ -1,6 +1,9 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
+import { ArrowDownUp, ArrowRight, BookOpen, Check, ChevronDown, CircleDot, Crosshair, Github, MapPin, Navigation2, Radio, Route, Settings2, X } from 'lucide-react';
+import JourneyOptions from '@/components/JourneyOptions';
+import { modes } from '@/lib/journey-display';
 import dynamic from 'next/dynamic';
 import LocationSearch from '@/components/LocationSearch';
 import { CorridorMetric, Journey, Location, RoutingObjective, StopItem, TransportMode } from '@/types/journey';
@@ -9,11 +12,7 @@ import { planJourney, fetchHealth, fetchStops, fetchLiveCorridors, triggerSimula
 // Dynamically import Map component to avoid SSR window issues
 const Map = dynamic(() => import('@/components/Map'), {
   ssr: false,
-  loading: () => (
-    <div className="w-full h-full bg-slate-900 border border-slate-800 rounded-3xl flex items-center justify-center text-slate-500 text-sm animate-pulse">
-      Loading Bengaluru Transit Map...
-    </div>
-  ),
+  loading: () => <div className="map-loading">Loading the Bengaluru map…</div>,
 });
 
 const PRESETS = [
@@ -44,6 +43,11 @@ const PRESETS = [
   },
 ];
 
+const objectives: Record<RoutingObjective, string> = {
+  fastest: 'Fastest journey', lowest_cost: 'Lowest estimated fare', least_walking: 'Least walking',
+  fewest_transfers: 'Fewest transfers', balanced: 'Balance time, fare and walking',
+};
+
 export default function HomePage() {
   const [origin, setOrigin] = useState<Location | null>(PRESETS[0].origin);
   const [destination, setDestination] = useState<Location | null>(PRESETS[0].dest);
@@ -56,11 +60,14 @@ export default function HomePage() {
   const [selectedJourneyIndex, setSelectedJourneyIndex] = useState<number>(0);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState(false);
+  const toolsDialog = useRef<HTMLDialogElement>(null);
   const requestVersion = useRef(0);
 
   const invalidateJourneys = () => {
     requestVersion.current += 1;
     setJourneys([]);
+    setError(null);
     setLoading(false);
   };
 
@@ -92,6 +99,7 @@ export default function HomePage() {
   }, []);
 
   const handleRunSimulation = async (scenario: string) => {
+    const version = requestVersion.current;
     setIsSimulating(true);
     setActiveScenario(scenario);
     try {
@@ -102,9 +110,9 @@ export default function HomePage() {
       }
       loadCorridors();
       // Recalculate journeys with live delay state
-      setTimeout(handleSearch, 150);
+      if (version === requestVersion.current) void handleSearch();
     } catch (err: any) {
-      console.error('Simulation error:', err);
+      setError('The traffic simulation could not be updated.');
     } finally {
       setIsSimulating(false);
     }
@@ -112,8 +120,8 @@ export default function HomePage() {
 
   // Initial search
   useEffect(() => {
-    handleSearch();
-  }, [objective]);
+    if (origin && destination) void handleSearch();
+  }, [objective, allowedModes]);
 
   const handleSearch = async (selection?: { origin: Location; destination: Location }) => {
     const from = selection?.origin ?? origin;
@@ -123,6 +131,7 @@ export default function HomePage() {
       setError('Please select both Origin and Destination');
       return;
     }
+    setJourneys([]);
     setLoading(true);
     setError(null);
     try {
@@ -156,6 +165,7 @@ export default function HomePage() {
 
   const handleCoordinateSelected = (loc: Location, type: 'origin' | 'destination') => {
     invalidateJourneys();
+    setExpanded(false);
     if (type === 'origin') {
       setOrigin(loc);
       setOriginQuery(loc.name || `(${loc.lat}, ${loc.lon})`);
@@ -178,405 +188,79 @@ export default function HomePage() {
 
   const activeJourney = journeys[selectedJourneyIndex] || null;
 
-  return (
-    <div className="flex flex-col h-screen w-screen overflow-hidden bg-slate-950 text-slate-100">
-      {/* Top Navbar */}
-      <header className="h-16 border-b border-slate-800 bg-slate-900/80 backdrop-blur-md px-3 sm:px-6 flex items-center justify-between gap-2 z-30 shrink-0">
-        <div className="flex items-center space-x-2 sm:space-x-3 min-w-0">
-          <div className="w-10 h-10 shrink-0 rounded-2xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-emerald-400 flex items-center justify-center font-black text-xl shadow-lg shadow-indigo-500/25 text-white">
-            CF
-          </div>
-          <div>
-            <div className="flex items-center space-x-2">
-              <span className="text-lg font-bold tracking-tight text-white">CityFlow</span>
-              <span className="hidden md:inline-flex text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 uppercase tracking-wider">
-                Bengaluru Transit
-              </span>
-            </div>
-            <p className="hidden sm:block text-xs text-slate-400">Multimodal Journey Planner & Mobility Intelligence</p>
-          </div>
-        </div>
+  function swap() {
+    invalidateJourneys();
+    setPickingMode(null);
+    setOrigin(destination); setDestination(origin);
+    setOriginQuery(destQuery); setDestQuery(originQuery);
+    if (origin && destination) void handleSearch({ origin: destination, destination: origin });
+  }
 
-        <div className="flex items-center gap-1 sm:gap-4 shrink-0">
-          <span className="inline-flex items-center whitespace-nowrap px-2 sm:px-3 py-1 rounded-full text-[10px] sm:text-xs font-medium bg-slate-800/80 border border-slate-700/80 text-slate-300">
-            <span
-              className={`w-2 h-2 mr-2 rounded-full ${
-                apiHealth?.status === 'healthy' ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'
-              }`}
-            />
-            <span className="hidden sm:inline">{apiHealth?.status === 'healthy'
-              ? `Graph Ready (${apiHealth.transit_graph.total_stops} Stops)`
-              : 'Connecting Backend...'}</span>
-            <span className="sm:hidden">{apiHealth?.status === 'healthy' ? `${apiHealth.transit_graph.total_stops} Stops` : 'Offline'}</span>
-          </span>
-          <a
-            href="http://localhost:8000/api/v1/docs"
-            target="_blank"
-            rel="noreferrer"
-            className="text-xs whitespace-nowrap font-medium text-slate-400 hover:text-white transition px-1 sm:px-3 py-1.5 rounded-lg hover:bg-slate-800"
-          >
-            <span className="hidden sm:inline">API </span>Docs
-          </a>
-          <a
-            href="https://github.com/KaushikBalaji05/cityflow"
-            target="_blank"
-            rel="noreferrer"
-            className="text-xs whitespace-nowrap font-medium text-slate-400 hover:text-white transition px-1 sm:px-3 py-1.5 rounded-lg hover:bg-slate-800"
-          >
-            GitHub
-          </a>
-        </div>
-      </header>
+  function pick(type: 'origin' | 'destination') {
+    setPickingMode(type === pickingMode ? null : type);
+    if (type !== pickingMode && window.matchMedia('(max-width: 719px)').matches) setExpanded(true);
+  }
 
-      {/* Main Workspace: Left Controls (Scrollable) | Right Map (Fixed) */}
-      <div className="flex-1 flex flex-col lg:flex-row overflow-hidden relative">
-        {/* Left Side: Journey Planner Panel */}
-        <aside className="w-full lg:w-[480px] bg-slate-950 border-r border-slate-800 flex flex-col h-[55vh] lg:h-full overflow-y-auto p-5 space-y-5 z-20 shrink-0">
-          {/* Quick Presets Carousel */}
-          <div>
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">
-              Popular Bengaluru Commutes
-            </div>
-            <div className="flex space-x-2 overflow-x-auto pb-1 text-xs">
-              {PRESETS.map((p, idx) => (
-                <button
-                  key={idx}
-                  onClick={() => applyPreset(p)}
-                  className="px-3 py-1.5 bg-slate-900 border border-slate-800 hover:border-indigo-500/50 rounded-xl whitespace-nowrap text-slate-300 hover:text-white transition text-[11px] font-medium"
-                >
-                  {p.name}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Form Card */}
-          <div className="bg-slate-900/90 border border-slate-800/90 rounded-3xl p-5 shadow-xl space-y-4">
-            {/* Origin Input */}
-            <div className="relative space-y-1">
-              <label className="text-xs font-semibold text-slate-300 flex items-center justify-between">
-                <span className="flex items-center space-x-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block shadow-sm shadow-emerald-400/50" />
-                  <span>Origin Location</span>
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setPickingMode(pickingMode === 'origin' ? null : 'origin')}
-                  className={`text-[11px] px-2 py-0.5 rounded-md border transition ${
-                    pickingMode === 'origin'
-                      ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300'
-                      : 'border-slate-700 text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  📍 Pick on Map
-                </button>
-              </label>
-
-              <LocationSearch label="Origin" value={originQuery} selected={origin}
-                onChange={text => { setOriginQuery(text); setOrigin(null); invalidateJourneys(); }}
-                onSelect={loc => { setOrigin(loc); setOriginQuery(loc.name || ''); }} />
-            </div>
-
-            {/* Destination Input */}
-            <div className="relative space-y-1">
-              <label className="text-xs font-semibold text-slate-300 flex items-center justify-between">
-                <span className="flex items-center space-x-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-rose-400 inline-block shadow-sm shadow-rose-400/50" />
-                  <span>Destination Location</span>
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setPickingMode(pickingMode === 'destination' ? null : 'destination')}
-                  className={`text-[11px] px-2 py-0.5 rounded-md border transition ${
-                    pickingMode === 'destination'
-                      ? 'bg-rose-500/20 border-rose-500 text-rose-300'
-                      : 'border-slate-700 text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  📍 Pick on Map
-                </button>
-              </label>
-
-              <LocationSearch label="Destination" value={destQuery} selected={destination}
-                onChange={text => { setDestQuery(text); setDestination(null); invalidateJourneys(); }}
-                onSelect={loc => { setDestination(loc); setDestQuery(loc.name || ''); }} />
-            </div>
-
-            {/* Transport Modes Pills */}
-            <div className="space-y-1.5 pt-1">
-              <label className="text-xs font-semibold text-slate-400">Active Modes</label>
-              <div className="grid grid-cols-4 gap-2">
-                {[
-                  { mode: 'metro', label: '🚇 Metro', bg: 'border-purple-500/50 bg-purple-500/15 text-purple-300' },
-                  { mode: 'bus', label: '🚌 BMTC', bg: 'border-blue-500/50 bg-blue-500/15 text-blue-300' },
-                  { mode: 'walk', label: '🚶 Walk', bg: 'border-slate-500/50 bg-slate-500/15 text-slate-200' },
-                  { mode: 'drive', label: '🚗 Cab/Auto', bg: 'border-amber-500/50 bg-amber-500/15 text-amber-300' },
-                ].map((item) => {
-                  const isActive = allowedModes.includes(item.mode as TransportMode);
-                  return (
-                    <button
-                      key={item.mode}
-                      type="button"
-                      onClick={() => toggleMode(item.mode as TransportMode)}
-                      className={`py-2 px-1 text-xs font-semibold rounded-xl border transition shadow-sm ${
-                        isActive
-                          ? item.bg
-                          : 'bg-slate-800/40 border-slate-800 text-slate-500 hover:text-slate-300'
-                      }`}
-                    >
-                      {item.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Objective Selector */}
-            <div className="space-y-1.5 pt-1">
-              <label className="text-xs font-semibold text-slate-400">Optimization Goal</label>
-              <div className="grid grid-cols-3 gap-1.5 text-[11px]">
-                {[
-                  { id: 'fastest', label: '⚡ Fastest' },
-                  { id: 'lowest_cost', label: '💰 Lowest Fare' },
-                  { id: 'least_walking', label: '🚶 Min Walk' },
-                  { id: 'fewest_transfers', label: '🔄 0-1 Transfer' },
-                  { id: 'balanced', label: '⚖️ Balanced' },
-                ].map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setObjective(item.id as RoutingObjective)}
-                    className={`py-1.5 px-2 rounded-lg font-medium border text-center transition ${
-                      objective === item.id
-                        ? 'bg-indigo-600 border-indigo-500 text-white shadow-md shadow-indigo-600/30'
-                        : 'bg-slate-800/60 border-slate-700/60 text-slate-400 hover:text-slate-200'
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Submit Button */}
-            <button
-              onClick={() => void handleSearch()}
-              disabled={loading}
-              className="w-full bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-indigo-400 text-white font-bold py-3 px-4 rounded-2xl text-sm transition shadow-lg shadow-indigo-600/30 disabled:opacity-50 flex items-center justify-center space-x-2"
-            >
-              {loading ? (
-                <span>Finding Best Multimodal Journeys...</span>
-              ) : (
-                <span>Compute Routes ({journeys.length} Options)</span>
-              )}
-            </button>
-          </div>
-
-          {/* Stage 4: Live Mobility Intelligence & Kafka Simulator */}
-          <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-2">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                <span className="text-xs font-bold text-slate-200">Live Mobility & Kafka Streaming</span>
-              </div>
-              <span className="text-[10px] text-slate-400 font-mono">
-                {apiHealth?.streaming?.connected_to_kafka ? 'Kafka KRaft' : 'In-Memory Stream'}
-              </span>
-            </div>
-
-            {/* Simulation Scenario Buttons */}
-            <div>
-              <div className="text-[10px] text-slate-400 uppercase font-semibold tracking-wider mb-1.5">
-                Simulate Corridor Stress / Incidents
-              </div>
-              <div className="grid grid-cols-2 gap-1.5 text-[11px]">
-                <button
-                  disabled={isSimulating}
-                  onClick={() => handleRunSimulation('peak_evening')}
-                  className={`py-1.5 px-2 rounded-lg font-medium border text-left transition ${
-                    activeScenario === 'peak_evening'
-                      ? 'bg-amber-600/30 border-amber-500/80 text-amber-200'
-                      : 'bg-slate-800 border-slate-700/80 text-slate-300 hover:bg-slate-700'
-                  }`}
-                >
-                  ⚡ Evening Rush
-                </button>
-                <button
-                  disabled={isSimulating}
-                  onClick={() => handleRunSimulation('silk_board_gridlock')}
-                  className={`py-1.5 px-2 rounded-lg font-medium border text-left transition ${
-                    activeScenario === 'silk_board_gridlock'
-                      ? 'bg-rose-600/30 border-rose-500/80 text-rose-200'
-                      : 'bg-slate-800 border-slate-700/80 text-slate-300 hover:bg-slate-700'
-                  }`}
-                >
-                  🚨 Silk Board Jam
-                </button>
-                <button
-                  disabled={isSimulating}
-                  onClick={() => handleRunSimulation('monsoon_rain')}
-                  className={`py-1.5 px-2 rounded-lg font-medium border text-left transition ${
-                    activeScenario === 'monsoon_rain'
-                      ? 'bg-cyan-600/30 border-cyan-500/80 text-cyan-200'
-                      : 'bg-slate-800 border-slate-700/80 text-slate-300 hover:bg-slate-700'
-                  }`}
-                >
-                  🌧️ Monsoon Rain
-                </button>
-                <button
-                  disabled={isSimulating}
-                  onClick={() => handleRunSimulation('reset')}
-                  className="py-1.5 px-2 rounded-lg font-medium border border-slate-700 bg-slate-800/80 text-slate-400 hover:text-white transition"
-                >
-                  🔄 Reset (Free Flow)
-                </button>
-              </div>
-            </div>
-
-            {/* Live Corridor Health Bars */}
-            {corridors.length > 0 && (
-              <div className="space-y-1.5 pt-1 border-t border-slate-800/80">
-                <div className="text-[10px] text-slate-400 uppercase font-semibold tracking-wider">
-                  Corridor Health Index
-                </div>
-                <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
-                  {corridors.map((c) => (
-                    <div key={c.corridor_name} className="text-[11px] bg-slate-950/60 p-2 rounded-xl border border-slate-800/60">
-                      <div className="flex items-center justify-between text-slate-300">
-                        <span className="font-semibold truncate max-w-[220px]">{c.corridor_name}</span>
-                        <span className="font-mono text-[10px] text-slate-400">{c.avg_speed_kmh} km/h</span>
-                      </div>
-                      <div className="flex items-center space-x-2 mt-1">
-                        <div className="flex-1 bg-slate-800 rounded-full h-1.5 overflow-hidden">
-                          <div
-                            className={`h-full rounded-full transition-all duration-500 ${
-                              c.health_index >= 70
-                                ? 'bg-emerald-400'
-                                : c.health_index >= 45
-                                ? 'bg-amber-400'
-                                : 'bg-rose-500'
-                            }`}
-                            style={{ width: `${c.health_index}%` }}
-                          />
-                        </div>
-                        <span className="text-[10px] font-mono text-slate-400">{c.health_index}%</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Journey Results Header */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between text-xs text-slate-400 font-semibold px-1">
-              <span>CANDIDATE JOURNEYS</span>
-              <span>{journeys.length} Feasible Paths</span>
-            </div>
-
-            {error && (
-              <div className="p-4 rounded-2xl bg-rose-950/70 border border-rose-800 text-xs text-rose-300">
-                {error}
-              </div>
-            )}
-
-            {/* Journey Cards */}
-            {journeys.map((journey, idx) => {
-              const isSelected = selectedJourneyIndex === idx;
-              const durMin = Math.round(journey.total_duration_sec / 60);
-              const walkKm = (journey.total_walking_distance_meters / 1000).toFixed(2);
-              const fare = journey.estimated_fare_inr;
-
-              return (
-                <div
-                  key={`${journey.journey_id || 'journey'}-${idx}`}
-                  onClick={() => setSelectedJourneyIndex(idx)}
-                  className={`p-4 rounded-3xl border transition cursor-pointer space-y-3 shadow-xl ${
-                    isSelected
-                      ? 'bg-slate-900 border-indigo-500 ring-1 ring-indigo-500/50 shadow-indigo-500/10'
-                      : 'bg-slate-900/60 border-slate-800 hover:border-slate-700'
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center space-x-2">
-                      <span className="text-xl font-black text-white">{durMin} min</span>
-                      {idx === 0 && (
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                          Recommended
-                        </span>
-                      )}
-                    </div>
-                    <span className="text-base font-bold text-emerald-400">₹{fare.toFixed(0)}</span>
-                  </div>
-
-                  <div className="text-xs font-semibold text-slate-200">{journey.summary}</div>
-
-                  {/* Badges metrics */}
-                  <div className="flex items-center space-x-3 text-[11px] text-slate-400 border-y border-slate-800/80 py-2">
-                    <div className="flex items-center space-x-1">
-                      <span>🚶</span>
-                      <span>{walkKm} km</span>
-                    </div>
-                    <div className="flex items-center space-x-1">
-                      <span>🔄</span>
-                      <span>{journey.total_transfers} transfers</span>
-                    </div>
-                    <div className="flex items-center space-x-1">
-                      <span>⏳</span>
-                      <span>{Math.round(journey.total_waiting_time_sec / 60)}m wait</span>
-                    </div>
-                  </div>
-
-                  {/* Step by step legs */}
-                  <div className="space-y-2 pt-1 text-xs">
-                    {journey.legs.map((leg, lIdx) => (
-                      <div key={lIdx} className="flex items-start space-x-2.5">
-                        <span className="mt-0.5 text-sm">
-                          {leg.mode === 'metro' ? '🚇' : leg.mode === 'bus' ? '🚌' : leg.mode === 'drive' ? '🚗' : '🚶'}
-                        </span>
-                        <div className="flex-1">
-                          <div className="font-semibold text-slate-200">{leg.route_name}</div>
-                          <div className="text-[11px] text-slate-400">
-                            {leg.from_stop_name} → {leg.to_stop_name}
-                          </div>
-                          <div className="text-[10px] text-slate-500 flex items-center space-x-2 mt-0.5">
-                            <span>{Math.round(leg.duration_sec / 60)} min</span>
-                            {leg.waiting_time_sec > 0 && (
-                              <span>· {Math.round(leg.waiting_time_sec / 60)}m wait</span>
-                            )}
-                            {leg.estimated_fare_inr > 0 && (
-                              <span>· ₹{leg.estimated_fare_inr}</span>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-
-                  {/* Assumptions */}
-                  <div className="text-[10px] text-slate-500 pt-2 border-t border-slate-800/60 leading-relaxed">
-                    <span className="font-semibold text-slate-400">Assumptions: </span>
-                    {journey.assumptions.join(' ')}
-                  </div>
-                </div>
-              );
+  const gaps = activeJourney?.legs.filter(leg => leg.geometry_status !== 'available' && leg.geometry_status !== 'not_needed').length ?? 0;
+  const mapped = activeJourney?.legs.some(leg => leg.geometry_status === 'available' || leg.geometry_status === 'partial');
+  return <div className={'app-shell' + (expanded ? ' expanded' : '')}>
+    <header className="masthead">
+      <div className="brand"><span className="brand-symbol"><Route size={25} strokeWidth={2.6}/></span><span>CityFlow</span></div>
+      <span className="city-name"><MapPin size={15}/>Bengaluru</span>
+      <nav aria-label="Application"><button className="planner-link" onClick={() => setExpanded(false)}><Navigation2 size={15}/>Journey planner</button>
+        <button className="network-link" onClick={() => toolsDialog.current?.showModal()}><Radio size={16}/><span>Network tools</span></button></nav>
+    </header>
+    <main className="workspace">
+      <aside className="planner" aria-label="Journey planner">
+        <section className="trip-form">
+          <div className="planner-heading"><h1>Plan your journey</h1><details className="examples"><summary>Examples <ChevronDown size={14}/></summary>
+            <div>{PRESETS.map(p => <button key={p.name} onClick={e => { applyPreset(p); e.currentTarget.closest('details')?.removeAttribute('open'); }}>{p.name}</button>)}</div>
+          </details></div>
+          <div className="endpoint-group">
+            {(['origin', 'destination'] as const).map((key, i) => {
+              const first = i === 0;
+              const label = first ? 'Origin' : 'Destination';
+              const location = first ? origin : destination;
+              return <div className="endpoint" key={key}>
+                <span className={'endpoint-mark ' + key}>{first ? 'A' : 'B'}</span>
+                <div className="endpoint-field"><span className="field-label">{first ? 'From' : 'To'}</span>
+                  <LocationSearch label={label} value={first ? originQuery : destQuery} selected={location}
+                    onChange={value => { invalidateJourneys(); if (first) { setOrigin(null); setOriginQuery(value); } else { setDestination(null); setDestQuery(value); } }}
+                    onSelect={loc => handleCoordinateSelected(loc, key)} /></div>
+                <button className="pick-action" aria-label={'Pick ' + key + ' on map'} aria-pressed={pickingMode === key} onClick={() => pick(key)}><Crosshair size={17}/></button>
+              </div>;
             })}
+            <button aria-label="Swap origin and destination" title="Swap locations" onClick={swap} className="swap"><ArrowDownUp size={15}/></button>
           </div>
-        </aside>
-
-        {/* Right Side: Interactive Map */}
-        <main className="flex-1 h-[45vh] lg:h-full p-4 lg:p-6 bg-slate-950 flex flex-col">
-          <Map
-            origin={origin}
-            destination={destination}
-            stops={stops}
-            selectedJourney={activeJourney}
-            pickingMode={pickingMode}
-            onSelectCoordinate={handleCoordinateSelected}
-          />
-        </main>
+          <div className="mode-row" aria-label="Allowed transport modes">
+            {(['metro','bus','walk','drive'] as const).map(mode => { const m = modes[mode]; const Icon = m.icon;
+              return <button key={mode} onClick={() => toggleMode(mode)} aria-pressed={allowedModes.includes(mode)}><Icon size={16}/>{m.label}</button>; })}
+          </div>
+          <div className="planning-actions"><label className="priority"><Settings2 size={15}/><select aria-label="Journey priority" value={objective} onChange={e => setObjective(e.target.value as RoutingObjective)}>
+            {Object.entries(objectives).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select><ChevronDown size={13}/></label>
+            <button className="primary" disabled={loading} onClick={() => void handleSearch()}>{loading ? 'Finding journeys…' : 'Find journeys'}<ArrowRight size={16}/></button></div>
+        </section>
+        {error && <p className="notice" role="alert">{error}</p>}
+        {journeys.length ? <JourneyOptions journeys={journeys} selected={selectedJourneyIndex} onSelect={setSelectedJourneyIndex}/> :
+          <p className="empty-state" role="status">{loading ? 'Comparing journey options…' : 'Select your endpoints to find a journey.'}</p>}
+      </aside>
+      <div className="map-panel">
+        <Map origin={origin} destination={destination} stops={stops} journeys={journeys} selectedJourney={activeJourney}
+          pickingMode={pickingMode} onSelectCoordinate={handleCoordinateSelected}
+          onSelectJourney={id => { const idx = journeys.findIndex(j => j.journey_id === id); if (idx >= 0) setSelectedJourneyIndex(idx); }}
+          onCancelPick={() => { setPickingMode(null); setExpanded(false); }} expanded={expanded} onExpand={() => setExpanded(!expanded)}/>
+        {activeJourney && !pickingMode && <div className="map-caption"><span className="map-option"><Route size={15}/>Option {selectedJourneyIndex + 1}</span>
+          <span>{gaps ? mapped ? 'Partial route on map' : 'Alignment unavailable' : 'Selected journey'}</span></div>}
       </div>
-    </div>
-  );
+    </main>
+    <dialog className="tools-dialog" ref={toolsDialog} aria-labelledby="tools-title">
+      <div className="dialog-title"><h2 id="tools-title">Network tools</h2><button aria-label="Close network tools" onClick={() => toolsDialog.current?.close()}><X/></button></div>
+      <p className="health"><CircleDot size={15}/>{apiHealth?.status === 'healthy' ? apiHealth.transit_graph.total_stops + ' transit stops connected' : 'Backend unavailable'}
+        {' · '}{apiHealth?.streaming?.connected_to_kafka ? 'Kafka' : 'In-memory stream'}</p>
+      <h3>Traffic simulation</h3><div className="scenario-grid">{Object.entries({peak_evening: 'Evening rush', silk_board_gridlock: 'Silk Board gridlock', monsoon_rain: 'Monsoon rain', reset: 'Reset delays'}).map(([id,label]) =>
+        <button disabled={isSimulating} aria-pressed={activeScenario === id} key={id} onClick={() => void handleRunSimulation(id)}>{label}{activeScenario === id && <Check size={14}/>}</button>)}</div>
+      {corridors.length > 0 && <><h3>Corridor conditions</h3>{corridors.map(c => <p className="corridor" key={c.corridor_name}><span>{c.corridor_name}</span><span>{c.avg_speed_kmh} km/h · {c.health_index}%</span></p>)}</>}
+      <footer><a href="/api/v1/docs" target="_blank" rel="noreferrer"><BookOpen size={15}/>API docs</a><a href="https://github.com/KaushikBalaji05/cityflow" target="_blank" rel="noreferrer"><Github size={15}/>GitHub</a></footer>
+    </dialog>
+  </div>;
 }

@@ -1,5 +1,6 @@
 'use client';
 
+import { MapPin, X } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
 import { autocomplete, GeocodedPlace } from '@/lib/geocoding';
 import { Location } from '@/types/journey';
@@ -40,16 +41,16 @@ export default function LocationSearch({ label, value, selected, onChange, onSel
     onSelect({ lat: p.lat, lon: p.lon, name: p.name, attribution: p.attribution, provider: p.provider });
     setOpen(false);
   };
-  return <div className="relative" onBlur={(event) => {
+  return <div className="location-search" onBlur={(event) => {
     if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
   }}>
-    <div className="flex gap-2">
+    <div className="search-line">
       <input id={id} aria-label={label} role="combobox" aria-autocomplete="list"
         aria-expanded={open && !selected} aria-controls={`${id}-list`}
         aria-activedescendant={open && active >= 0 ? `${id}-${active}` : undefined}
         autoComplete="off" value={value}
         placeholder="Search any Bengaluru location…"
-        className="w-full bg-slate-800/90 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm"
+        className="location-input"
         onFocus={() => setOpen(true)}
         onChange={e => { onChange(e.target.value); setOpen(true); }}
         onKeyDown={e => {
@@ -65,25 +66,25 @@ export default function LocationSearch({ label, value, selected, onChange, onSel
         }} />
       {value && <button type="button" aria-label={`Clear ${label}`} onClick={() => {
         onChange(''); setOpen(false); document.getElementById(id)?.focus();
-      }}>×</button>}
+      }}><X size={13}/></button>}
     </div>
-    {selected?.attribution && <div className="text-[10px] text-slate-400 mt-1">
+    {selected?.attribution && <div className="credits">
       <span>{selected.attribution}</span>{' '}
       {selected.provider === 'geoapify' && <a href="https://www.geoapify.com/">Powered by Geoapify</a>}{' '}
       <a href="https://www.openstreetmap.org/copyright">OpenStreetMap · ODbL</a>
     </div>}
-    {open && !selected && <div className="absolute left-0 right-0 top-full mt-1 bg-slate-900 border border-slate-700 rounded-xl shadow-xl z-40 max-h-72 overflow-y-auto">
-      <div role="status" aria-live="polite" className="text-xs text-slate-400 px-3">{status}</div>
+    {open && !selected && <div className="suggestions">
+      <div role="status" aria-live="polite" className="search-status">{status}</div>
       <ul id={`${id}-list`} role="listbox" aria-label={`${label} suggestions`} aria-busy={status === 'Searching…'}>
         {results.map((p, i) => <li id={`${id}-${i}`} role="option" aria-selected={i === active}
           key={p.place_id} onMouseDown={e => e.preventDefault()} onClick={() => choose(p)}
-          className={`p-3 cursor-pointer text-xs ${i === active ? 'bg-indigo-900' : 'hover:bg-slate-800'}`}>
-          <div className="font-semibold">{p.name}</div><div className="text-slate-400">{p.display_address}</div>
-          <div className="text-[10px] text-slate-500">{p.attribution}</div>
+          className={i === active ? "highlight" : ""}>
+          <MapPin size={16}/><div><strong>{p.name}</strong><p>{p.display_address}</p>
+          <small>{p.attribution}</small></div>
         </li>)}
       </ul>
-      {degraded && <p className="text-xs px-3">One search provider is unavailable; results may be incomplete.</p>}
-      {results.length > 0 && <div className="text-[10px] p-3 text-slate-400">
+      {degraded && <p className="search-status">One search provider is unavailable; results may be incomplete.</p>}
+      {results.length > 0 && <div className="credits search-credits">
         {results.some(p => p.provider === 'geoapify') && <><a href="https://www.geoapify.com/">Powered by Geoapify</a> · </>}
         <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors · ODbL</a>
       </div>}

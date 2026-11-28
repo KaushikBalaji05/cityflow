@@ -1,299 +1,166 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
-import maplibregl from 'maplibre-gl';
+import { useEffect, useRef, useState } from 'react';
+import maplibregl, { GeoJSONSource } from 'maplibre-gl';
+import { Expand, Layers, LocateFixed, Minimize, X } from 'lucide-react';
 import { Journey, Location, StopItem } from '@/types/journey';
+import { routeFeatures } from '@/lib/journey-display';
 
+type Endpoint = 'origin' | 'destination';
 interface MapProps {
   origin: Location | null;
   destination: Location | null;
   stops: StopItem[];
+  journeys: Journey[];
   selectedJourney: Journey | null;
-  pickingMode: 'origin' | 'destination' | null;
-  onSelectCoordinate: (loc: Location, type: 'origin' | 'destination') => void;
+  pickingMode: Endpoint | null;
+  onSelectCoordinate: (loc: Location, endpoint: Endpoint) => void;
+  onSelectJourney: (id: string) => void;
+  onCancelPick: () => void;
+  expanded: boolean;
+  onExpand: () => void;
 }
 
-export default function Map({
-  origin,
-  destination,
-  stops,
-  selectedJourney,
-  pickingMode,
-  onSelectCoordinate,
-}: MapProps) {
-  const mapContainerRef = useRef<HTMLDivElement>(null);
+const empty = { type: 'FeatureCollection', features: [] } as const;
+const legend = [['BMTC bus', '#1859aa'], ['Purple Line', '#80419b'], ['Green Line', '#207443'],
+  ['Walking', '#536069'], ['Cab / auto', '#a95c0b'], ['Alternative', '#89978d']];
+
+export default function Map(props: MapProps) {
+  const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
-  const [mapLoaded, setMapLoaded] = useState(false);
+  const current = useRef(props);
+  current.current = props;
+  const [ready, setReady] = useState(false);
+  const [mapError, setMapError] = useState('');
+  const [showLegend, setShowLegend] = useState(false);
+  const boundsRef = useRef<maplibregl.LngLatBounds | null>(null);
+  const { origin, destination, stops, journeys, selectedJourney, pickingMode } = props;
 
-  const markersRef = useRef<maplibregl.Marker[]>([]);
-  const originMarkerRef = useRef<maplibregl.Marker | null>(null);
-  const destMarkerRef = useRef<maplibregl.Marker | null>(null);
-  const routeLayersRef = useRef<string[]>([]);
-
-  // 1. Initialize Map
   useEffect(() => {
-    if (!mapContainerRef.current || mapRef.current) return;
-
-    const map = new maplibregl.Map({
-      container: mapContainerRef.current,
-      style: 'https://tiles.openfreemap.org/styles/liberty',
-      center: [77.62, 12.97], // Bengaluru center
-      zoom: 11.5,
-    });
-
-    map.addControl(new maplibregl.NavigationControl({ showCompass: true }), 'top-right');
-
-    map.on('load', () => {
-      setMapLoaded(true);
-    });
-
-    map.on('click', (e) => {
-      if (!pickingMode) return;
-      const newLoc: Location = {
-        lat: Number(e.lngLat.lat.toFixed(5)),
-        lon: Number(e.lngLat.lng.toFixed(5)),
-        name: `Map Pin (${e.lngLat.lat.toFixed(4)}, ${e.lngLat.lng.toFixed(4)})`,
-      };
-      onSelectCoordinate(newLoc, pickingMode);
-    });
-
+    if (!container.current) return;
+    let map: maplibregl.Map;
+    try {
+      map = new maplibregl.Map({ container: container.current, style: 'https://tiles.openfreemap.org/styles/liberty',
+        center: [77.63, 12.974], zoom: 11.5, attributionControl: false });
+    } catch {
+      setMapError('Interactive map unavailable. Your journey steps are below.');
+      return;
+    }
     mapRef.current = map;
-
-    return () => {
-      map.remove();
-      mapRef.current = null;
-      setMapLoaded(false);
-    };
-  }, [pickingMode, onSelectCoordinate]);
-
-  // 2. Render Transit Stops Markers (DOM markers, safe once map exists)
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!map) return;
-
-    // Clear old stop markers
-    markersRef.current.forEach((m) => m.remove());
-    markersRef.current = [];
-
-    stops.forEach((stop) => {
-      const el = document.createElement('div');
-      el.className =
-        'w-3 h-3 rounded-full border-2 border-white shadow-md cursor-pointer transition-transform hover:scale-150';
-      el.style.backgroundColor = stop.mode === 'metro' ? '#a855f7' : '#3b82f6';
-      el.title = stop.name;
-
-      const popup = new maplibregl.Popup({ offset: 12 }).setHTML(`
-        <div style="font-family: inherit;">
-          <div style="font-weight: 700; font-size: 13px; color: #f8fafc; margin-bottom: 2px;">${stop.name}</div>
-          <div style="font-size: 11px; color: #94a3b8; margin-bottom: 8px;">
-            ${stop.mode.toUpperCase()} · ${stop.line || ''}
-          </div>
-          <div style="display: flex; gap: 6px;">
-            <button id="pop-orig-${stop.id}" style="background-color: #10b981; color: white; padding: 4px 8px; border-radius: 6px; font-size: 10px; font-weight: 600; cursor: pointer; border: none;">
-              Set Origin
-            </button>
-            <button id="pop-dest-${stop.id}" style="background-color: #f43f5e; color: white; padding: 4px 8px; border-radius: 6px; font-size: 10px; font-weight: 600; cursor: pointer; border: none;">
-              Set Dest
-            </button>
-          </div>
-        </div>
-      `);
-
-      popup.on('open', () => {
-        const origBtn = document.getElementById(`pop-orig-${stop.id}`);
-        const destBtn = document.getElementById(`pop-dest-${stop.id}`);
-        if (origBtn) {
-          origBtn.onclick = () => {
-            onSelectCoordinate({ lat: stop.lat, lon: stop.lon, name: stop.name }, 'origin');
-            popup.remove();
-          };
-        }
-        if (destBtn) {
-          destBtn.onclick = () => {
-            onSelectCoordinate({ lat: stop.lat, lon: stop.lon, name: stop.name }, 'destination');
-            popup.remove();
-          };
-        }
-      });
-
-      const marker = new maplibregl.Marker({ element: el })
-        .setLngLat([stop.lon, stop.lat])
-        .setPopup(popup)
-        .addTo(map);
-
-      markersRef.current.push(marker);
-    });
-  }, [stops, onSelectCoordinate]);
-
-  // 3. Render Origin & Destination Pin Markers
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!map) return;
-
-    if (origin) {
-      if (!originMarkerRef.current) {
-        const el = document.createElement('div');
-        el.className =
-          'w-7 h-7 rounded-full bg-emerald-500 border-2 border-white shadow-xl flex items-center justify-center font-bold text-xs text-white';
-        el.innerText = 'A';
-        originMarkerRef.current = new maplibregl.Marker({ element: el })
-          .setLngLat([origin.lon, origin.lat])
-          .addTo(map);
-      } else {
-        originMarkerRef.current.setLngLat([origin.lon, origin.lat]);
-      }
-    } else if (originMarkerRef.current) {
-      originMarkerRef.current.remove();
-      originMarkerRef.current = null;
-    }
-
-    if (destination) {
-      if (!destMarkerRef.current) {
-        const el = document.createElement('div');
-        el.className =
-          'w-7 h-7 rounded-full bg-rose-500 border-2 border-white shadow-xl flex items-center justify-center font-bold text-xs text-white';
-        el.innerText = 'B';
-        destMarkerRef.current = new maplibregl.Marker({ element: el })
-          .setLngLat([destination.lon, destination.lat])
-          .addTo(map);
-      } else {
-        destMarkerRef.current.setLngLat([destination.lon, destination.lat]);
-      }
-    } else if (destMarkerRef.current) {
-      destMarkerRef.current.remove();
-      destMarkerRef.current = null;
-    }
-  }, [origin, destination]);
-
-  // 4. Render Selected Journey Geometry (Guarded against style loading)
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!map || !mapLoaded || !map.isStyleLoaded()) return;
-
-    const renderPolylines = () => {
-      if (!map.isStyleLoaded()) return;
-
-      // Clean up previous route layers & sources
-      routeLayersRef.current.forEach((layerId) => {
-        try {
-          if (map.getLayer(layerId)) map.removeLayer(layerId);
-          if (map.getSource(layerId)) map.removeSource(layerId);
-        } catch (e) {
-          // ignore cleanup errors
-        }
-      });
-      routeLayersRef.current = [];
-
-      if (!selectedJourney) return;
-
-      const allCoords: [number, number][] = [];
-
-      selectedJourney.legs.forEach((leg, index) => {
-        if (!leg.polyline || leg.polyline.length < 2) return;
-
-        const layerId = `route-leg-${index}-${Date.now()}`;
-        routeLayersRef.current.push(layerId);
-
-        let color = '#94a3b8'; // Walk grey
-        if (leg.mode === 'metro') {
-          color = leg.route_name.toLowerCase().includes('green') ? '#10b981' : '#a855f7';
-        } else if (leg.mode === 'bus') {
-          color = '#3b82f6';
-        } else if (leg.mode === 'drive') {
-          color = '#f59e0b';
-        }
-
-        try {
-          map.addSource(layerId, {
-            type: 'geojson',
-            data: {
-              type: 'Feature',
-              properties: {},
-              geometry: {
-                type: 'LineString',
-                coordinates: leg.polyline,
-              },
-            },
-          });
-
+    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+    map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
+    const resize = new ResizeObserver(() => map.resize());
+    resize.observe(container.current);
+    map.on('error', () => { if (!map.isStyleLoaded()) setMapError('Some map tiles could not be loaded.'); });
+    map.on('load', () => {
+      map.addSource('journeys', { type: 'geojson', data: { ...empty, features: [] } });
+      for (const active of [false, true]) {
+        for (const walk of [false, true]) {
           map.addLayer({
-            id: layerId,
-            type: 'line',
-            source: layerId,
-            layout: {
-              'line-join': 'round',
-              'line-cap': 'round',
-            },
-            paint: {
-              'line-color': color,
-              'line-width': leg.mode === 'walk' ? 4 : 6,
-              'line-opacity': 0.9,
-              ...(leg.mode === 'walk' ? { 'line-dasharray': [2, 2] } : {}),
-            },
+            id: (active ? 'selected-' : 'alternative-') + (walk ? 'walk' : 'ride'),
+            type: 'line', source: 'journeys',
+            filter: ['all', ['==', ['get', 'active'], active], ['==', ['get', 'walk'], walk]],
+            layout: { 'line-cap': 'round', 'line-join': 'round' },
+            paint: { 'line-color': active ? ['get', 'color'] : '#798a86',
+              'line-width': active ? (walk ? 4 : 6) : 3.5, 'line-opacity': active ? 1 : 0.6,
+              ...(walk ? { 'line-dasharray': [1, 1.65] } : {}) },
           });
-
-          leg.polyline.forEach((coord) => allCoords.push(coord));
-        } catch (err) {
-          console.warn('Failed to add layer to map:', err);
-        }
-      });
-
-      if (allCoords.length > 0) {
-        try {
-          const bounds = allCoords.reduce(
-            (b, c) => b.extend(c),
-            new maplibregl.LngLatBounds(allCoords[0], allCoords[0])
-          );
-          map.fitBounds(bounds, { padding: 60, maxZoom: 14, duration: 800 });
-        } catch (e) {
-          // ignore bounds calculation errors
         }
       }
-    };
+      map.addSource('stops', { type: 'geojson', data: { ...empty, features: [] } });
+      map.addLayer({ id: 'stops', type: 'circle', source: 'stops', minzoom: 11,
+        paint: { 'circle-radius': ['case', ['get', 'hub'], 5, 3],
+          'circle-color': ['get', 'color'], 'circle-stroke-width': 1.8, 'circle-stroke-color': '#fff' } });
+      setReady(true);
+      setMapError('');
+    });
+    map.on('click', event => {
+      const p = current.current;
+      if (p.pickingMode) {
+        const { lat, lng } = event.lngLat;
+        p.onSelectCoordinate({ lat, lon: lng, name: `Map pin (${lat.toFixed(4)}, ${lng.toFixed(4)})` }, p.pickingMode);
+        return;
+      }
+      if (!map.getLayer('stops')) return;
+      const hit = map.queryRenderedFeatures(event.point, { layers: ['stops', 'selected-ride', 'selected-walk', 'alternative-ride', 'alternative-walk'] })[0];
+      if (hit?.layer.id === 'stops') {
+        const stop = p.stops.find(s => s.id === hit.properties.id);
+        if (!stop) return;
+        const box = document.createElement('div');
+        const title = document.createElement('strong');
+        title.textContent = stop.name;
+        box.append(title);
+        const line = document.createElement('p');
+        line.textContent = stop.line || stop.mode;
+        box.append(line);
+        const popup = new maplibregl.Popup({ offset: 8 }).setLngLat([stop.lon, stop.lat]);
+        for (const end of ['origin', 'destination'] as const) {
+          const button = document.createElement('button');
+          button.textContent = end === 'origin' ? 'Start here' : 'Go here';
+          button.onclick = () => { current.current.onSelectCoordinate(stop, end); popup.remove(); };
+          box.append(button);
+        }
+        popup.setDOMContent(box).addTo(map);
+      } else if (hit?.properties.journey) p.onSelectJourney(hit.properties.journey);
+    });
+    return () => { resize.disconnect(); map.remove(); mapRef.current = null; setReady(false); };
+  }, []);
 
-    renderPolylines();
-  }, [selectedJourney, mapLoaded]);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    (map.getSource('stops') as GeoJSONSource).setData({ type: 'FeatureCollection', features: stops.map(stop => ({
+      type: 'Feature', geometry: { type: 'Point', coordinates: [stop.lon, stop.lat] },
+      properties: { id: stop.id, hub: stop.transfer_hub, color: stop.mode === 'bus' ? '#1859aa' :
+        /Green/i.test(stop.line || '') ? '#207443' : '#80419b' },
+    })) });
+  }, [ready, stops]);
 
-  return (
-    <div className="relative w-full h-full rounded-3xl overflow-hidden shadow-2xl border border-slate-800">
-      <div ref={mapContainerRef} className="w-full h-full" />
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    const features = routeFeatures(journeys, selectedJourney);
+    (map.getSource('journeys') as GeoJSONSource).setData({ type: 'FeatureCollection', features });
+    const bounds = new maplibregl.LngLatBounds();
+    for (const loc of [origin, destination]) if (loc) bounds.extend([loc.lon, loc.lat]);
+    for (const f of features) if (f.properties?.active) {
+      for (const [x, y] of f.geometry.coordinates) bounds.extend([x, y]);
+    }
+    boundsRef.current = bounds.isEmpty() ? null : bounds;
+    if (!bounds.isEmpty()) map.fitBounds(bounds, { padding: 55, maxZoom: 15, duration: 400 });
+    const markers: maplibregl.Marker[] = [];
+    function pin(loc: Location, label: string, title: string, cls: string) {
+      const el = document.createElement('div');
+      el.className = 'map-pin ' + cls;
+      el.textContent = label;
+      el.title = title;
+      el.setAttribute('aria-label', title);
+      markers.push(new maplibregl.Marker({ element: el }).setLngLat([loc.lon, loc.lat]).addTo(map!));
+    }
+    const transit = selectedJourney?.legs.filter(l => l.mode === 'bus' || l.mode === 'metro') ?? [];
+    for (const [idx, leg] of transit.entries()) if (idx > 0) {
+      pin({ lat: leg.from_lat, lon: leg.from_lon }, '⇄', 'Transfer at ' + leg.from_stop_name, 'transfer');
+    }
+    if (origin) pin(origin, 'A', 'Origin · ' + origin.name, 'origin-pin');
+    if (destination) pin(destination, 'B', 'Destination · ' + destination.name, 'dest-pin');
+    return () => markers.forEach(marker => marker.remove());
+  }, [ready, journeys, selectedJourney, origin, destination]);
 
-      {/* Picking Mode Banner */}
-      {pickingMode && (
-        <div className="absolute top-4 left-1/2 -translate-x-1/2 z-20 bg-indigo-600 text-white text-xs font-semibold px-4 py-2 rounded-full shadow-xl flex items-center space-x-2 animate-bounce">
-          <span>📍 Click anywhere on the map to set {pickingMode.toUpperCase()}</span>
-        </div>
-      )}
-
-      {/* Legend Badge */}
-      <div className="absolute bottom-6 right-6 z-10 bg-slate-950/90 backdrop-blur-md border border-slate-800 rounded-2xl p-3.5 text-xs space-y-2 shadow-2xl pointer-events-auto hidden sm:block">
-        <div className="font-semibold text-slate-200 border-b border-slate-800 pb-1.5 flex items-center justify-between space-x-3">
-          <span>Bengaluru Transit</span>
-          <span className="text-[10px] text-emerald-400 font-mono">LIVE GRAPH</span>
-        </div>
-        <div className="space-y-1.5">
-          <div className="flex items-center space-x-2">
-            <span className="w-3 h-3 rounded-full bg-purple-500 shadow-sm shadow-purple-500/50" />
-            <span className="text-slate-300">Namma Metro (Purple Line)</span>
-          </div>
-          <div className="flex items-center space-x-2">
-            <span className="w-3 h-3 rounded-full bg-emerald-500 shadow-sm shadow-emerald-500/50" />
-            <span className="text-slate-300">Namma Metro (Green Line)</span>
-          </div>
-          <div className="flex items-center space-x-2">
-            <span className="w-3 h-3 rounded-full bg-blue-500 shadow-sm shadow-blue-500/50" />
-            <span className="text-slate-300">BMTC Buses (500-D, 335-E, 201)</span>
-          </div>
-          <div className="flex items-center space-x-2">
-            <span className="w-3 h-3 rounded-full bg-amber-400 shadow-sm shadow-amber-400/50" />
-            <span className="text-slate-300">Auto-Rickshaw / Cab</span>
-          </div>
-          <div className="flex items-center space-x-2">
-            <span className="w-3 h-1 rounded bg-slate-400" />
-            <span className="text-slate-400">Walking / Transfer Links</span>
-          </div>
-        </div>
-      </div>
+  return <section className={'atlas' + (pickingMode ? ' picking' : '')} aria-label="Journey map">
+    <div ref={container} className="map-canvas" />
+    <div className="map-actions">
+      <button className="map-button" onClick={props.onExpand} aria-label={props.expanded ? 'Show journey planner' : 'Expand map'}>
+        {props.expanded ? <Minimize /> : <Expand />}</button>
+      <button className="map-button" aria-label="Fit journey to map" onClick={() => {
+        if (boundsRef.current) mapRef.current?.fitBounds(boundsRef.current, { padding: 55, maxZoom: 15 });
+      }}><LocateFixed /></button>
     </div>
-  );
+    {pickingMode && <div className="pick-note">Choose {pickingMode} on the map<button aria-label="Cancel map selection" onClick={props.onCancelPick}><X size={16}/></button></div>}
+    {mapError && <div className="map-error" role="status">{mapError}</div>}
+    <div className="map-key">
+      {showLegend && <div className="legend-items">{legend.map(([label,color]) =>
+        <div key={label}><i style={{ borderColor: color, borderStyle: label === 'Walking' ? 'dashed' : 'solid' }}/>{label}</div>)}</div>}
+      <button onClick={() => setShowLegend(!showLegend)} aria-expanded={showLegend}><Layers size={16}/>Map key</button>
+    </div>
+  </section>;
 }

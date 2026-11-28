@@ -121,7 +121,11 @@ Computes and ranks feasible multimodal journeys between an origin and destinatio
           "distance_meters": 13400.0,
           "waiting_time_sec": 150,
           "estimated_fare_inr": 35.0,
-          "polyline": [[77.6408, 12.9784], [77.7499, 12.9698]],
+          "route_id": "metro_purple_eastbound",
+          "geometry_status": "unavailable",
+          "geometry_source": null,
+          "geometry_parts": [],
+          "polyline": [],
           "assumptions": ["Scheduled headway: 5 mins", "Official fare tier: metro_standard"]
         }
       ],
@@ -202,3 +206,7 @@ The API follows standard RFC 7807 error responses:
 results and `meta` with query, cache-hit, fallback and degraded status. Queries
 require 3â€“200 characters; limits are 1â€“10. Invalid input returns 422; a complete
 upstream outage returns sanitized 503. See [setup, response schema and licensing](../GEOCODING.md).
+
+## Map geometry
+
+Both planning endpoints enrich each ranked journey leg. Render a complete leg from its `polyline`, or each separate run of a partial leg from `geometry_parts`. Coordinate order is longitude, latitude. An unavailable alignment has empty arrays. The source, matching rules, field definitions and local setup are in the [geometry guide](../ROUTE_GEOMETRY.md).

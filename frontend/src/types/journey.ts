@@ -35,6 +35,12 @@ export interface RouteLeg {
   waiting_time_sec: number;
   estimated_fare_inr: number;
   intermediate_stops: string[];
+  route_id?: string;
+  stop_sequence?: string[];
+  geometry_status?: 'available' | 'partial' | 'unavailable' | 'not_needed';
+  geometry_source?: string;
+  geometry_note?: string;
+  geometry_parts?: [number, number][][];
   polyline: [number, number][]; // [lon, lat]
   assumptions: string[];
 }

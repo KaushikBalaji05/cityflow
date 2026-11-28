@@ -1,7 +1,9 @@
+import os
 from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, HTTPException, Query
 from app.core.config import settings
 from app.routing.graph import TransitNetwork
+from app.routing.geometry import JourneyGeometry, load_catalog
 from app.routing.engine import MultimodalRoutingEngine
 from app.db.postgis import PostgisStopLookup
 from app.schemas.journey import (
@@ -29,6 +31,9 @@ router = APIRouter()
 network = TransitNetwork(settings.NETWORK_DATA_PATH)
 engine = MultimodalRoutingEngine(network, PostgisStopLookup(network, settings.DATABASE_URL)
                                  if settings.USE_POSTGIS else None)
+
+
+geometry = JourneyGeometry(load_catalog(), os.getenv("GRAPHHOPPER_URL", "http://127.0.0.1:8989"))
 
 
 @router.get("/health")
@@ -101,7 +106,7 @@ def search_locations(q: str = Query(..., min_length=1, description="Search query
 @router.post("/plan", response_model=PlanResponse)
 def plan_journey_post(request: PlanRequest):
     try:
-        return engine.plan_journey(request)
+        return geometry.enrich(engine.plan_journey(request))
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Routing computation error: {str(e)}")
 
@@ -125,7 +130,7 @@ def plan_journey_get(
         allowed_modes=modes,
         objective=objective
     )
-    return engine.plan_journey(request)
+    return geometry.enrich(engine.plan_journey(request))
 
 
 # =====================================================================

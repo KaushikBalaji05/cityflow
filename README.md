@@ -21,6 +21,8 @@
 - 🚇 **Namma Metro** (BMRCL Purple, Green, and connecting corridors)
 - 🚗 **Road Vehicles** (Congestion-aware driving & auto-rickshaw routing)
 
+[Road and transit geometry, setup and validation](docs/ROUTE_GEOMETRY.md) · [Planner design system](docs/PLANNER_DESIGN.md)
+
 ### Key Features
 - **Multi-Objective Optimization:** Compare journeys by fastest arrival, lowest cost (₹ INR), fewest transfers, or least walking.
 - **Realistic Transfer Logic:** Station ingress/egress penalties, waiting-time estimations, and platform interchange delays.

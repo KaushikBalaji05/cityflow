@@ -23,6 +23,7 @@ it('plans with the selected preset after an origin edit instead of stale endpoin
   await act(async () => { render(<HomePage />); });
   fireEvent.change(screen.getByRole('combobox', { name: /^Origin$/ }), { target: { value: 'Other place' } });
   await act(async () => {
+    fireEvent.click(screen.getByText('Examples'));
     fireEvent.click(screen.getByRole('button', { name: 'Indiranagar ➔ Whitefield (Tech Hub)' }));
   });
   expect(vi.mocked(planJourney).mock.lastCall?.[0].origin).toEqual({
@@ -39,5 +40,5 @@ it('ignores a pending route response after an endpoint is edited', async () => {
   await act(async () => { finish({ journeys: [] } as unknown as PlanResponse); });
   // A stale response must not reintroduce a routing warning for the old endpoints.
   expect(screen.queryByText(/No transit journey found/)).toBeNull();
-  expect(screen.getByRole('button', { name: /Compute Routes/ })).toBeTruthy();
+  expect(screen.getByRole('button', { name: /Find journeys/ })).toBeTruthy();
 });

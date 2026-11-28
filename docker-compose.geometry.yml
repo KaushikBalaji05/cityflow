@@ -1,0 +1,35 @@
+# Optional overlay for a containerized backend. Prepare the two local inputs first.
+services:
+  backend:
+    environment:
+      GRAPHHOPPER_URL: http://graphhopper:8989
+      TRANSIT_GEOMETRY_PATH: /geometry/transit.json
+    volumes:
+      - type: bind
+        source: ./data/raw/geometry/transit.json
+        target: /geometry/transit.json
+        read_only: true
+        bind:
+          create_host_path: false
+  graphhopper:
+    image: eclipse-temurin:25-jre
+    working_dir: /srv
+    command:
+      - java
+      - -Xmx1400m
+      - -Ddw.server.application_connectors[0].bind_host=0.0.0.0
+      - -Ddw.graphhopper.graph.location=/cache/graph
+      - -jar
+      - data/raw/geometry/graphhopper-web-11.1.jar
+      - server
+      - /config/graphhopper.yml
+    volumes:
+      - ./geometry:/config:ro
+      - ./data/raw/geometry:/srv/data/raw/geometry:ro
+      - geometry_cache:/cache
+    ports:
+      - "127.0.0.1:${GEOMETRY_PORT:-8989}:8989"
+    mem_limit: 2g
+    cpus: 2
+volumes:
+  geometry_cache:

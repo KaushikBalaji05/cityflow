@@ -1,5 +1,5 @@
 from enum import Enum
-from typing import List, Optional, Dict, Any
+from typing import List, Literal, Optional, Dict, Any
 from pydantic import BaseModel, Field
 
 
@@ -44,6 +44,12 @@ class RouteLeg(BaseModel):
     waiting_time_sec: int = 0
     estimated_fare_inr: float = 0.0
     intermediate_stops: List[str] = Field(default_factory=list)
+    route_id: Optional[str] = None
+    stop_sequence: List[str] = Field(default_factory=list)
+    geometry_status: Literal["available", "partial", "unavailable", "not_needed"] = "unavailable"
+    geometry_source: Optional[str] = None
+    geometry_note: Optional[str] = None
+    geometry_parts: List[List[List[float]]] = Field(default_factory=list, description="Separate verified runs of a partial leg, in travel order")
     polyline: List[List[float]] = Field(
         default_factory=list,
         description="List of [lon, lat] coordinates representing leg geometry"

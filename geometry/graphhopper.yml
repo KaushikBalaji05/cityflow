@@ -1,0 +1,24 @@
+graphhopper:
+  datareader.file: data/raw/geometry/bengaluru.osm.pbf
+  graph.location: data/raw/geometry/graph-cache
+  profiles:
+    - name: foot
+      custom_model_files: [foot.json]
+    - name: car
+      custom_model_files: [car.json]
+      turn_costs:
+        vehicle_types: [motorcar, motor_vehicle]
+  profiles_ch: []
+  graph.encoded_values: car_access, car_average_speed, road_access, foot_access, foot_average_speed, foot_priority, foot_road_access, hike_rating, mtb_rating, country, road_class
+  import.osm.ignored_highways: construction
+server:
+  application_connectors:
+    - type: http
+      port: 8989
+      bind_host: 127.0.0.1
+  admin_connectors:
+    - type: http
+      port: 8990
+      bind_host: 127.0.0.1
+  request_log:
+    appenders: []

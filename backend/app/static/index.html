@@ -408,7 +408,8 @@
       const allCoords = [];
 
       journey.legs.forEach((leg, idx) => {
-        if (!leg.polyline || leg.polyline.length < 2) return;
+        const parts = leg.geometry_status === 'available' ? [leg.polyline] : leg.geometry_parts || [];
+        if (!parts.length) return;
         const layerId = `route-leg-${idx}-${Date.now()}`;
         routeLayers.push(layerId);
 
@@ -430,8 +431,8 @@
           data: {
             type: 'Feature',
             geometry: {
-              type: 'LineString',
-              coordinates: leg.polyline
+              type: 'MultiLineString',
+              coordinates: parts
             }
           }
         });
@@ -447,7 +448,7 @@
           }
         });
 
-        leg.polyline.forEach(pt => allCoords.push(pt));
+        parts.forEach(part => part.forEach(pt => allCoords.push(pt)));
       });
 
       if (allCoords.length > 0) {

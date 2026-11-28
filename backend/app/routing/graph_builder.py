@@ -73,7 +73,6 @@ def build_multimodal_graph_from_network(network: TransitNetwork) -> MultimodalGr
                 route_name=route["name"],
                 agency=agency,
                 headway_sec=headway,
-                polyline=[[from_stop["lon"], from_stop["lat"]], [to_stop["lon"], to_stop["lat"]]]
             )
             graph.add_edge(edge)
 
@@ -84,8 +83,6 @@ def build_multimodal_graph_from_network(network: TransitNetwork) -> MultimodalGr
         to_id = edge_data["to_stop"]
         existing_transfers.add((from_id, to_id))
         if from_id in network.stops and to_id in network.stops:
-            from_stop = network.get_stop(from_id)
-            to_stop = network.get_stop(to_id)
             edge = GraphEdge(
                 edge_id=f"transfer_{from_id}_{to_id}",
                 from_node=from_id,
@@ -97,7 +94,6 @@ def build_multimodal_graph_from_network(network: TransitNetwork) -> MultimodalGr
                 base_fare_inr=0.0,
                 route_name="Transfer Walk",
                 headway_sec=0,
-                polyline=[[from_stop["lon"], from_stop["lat"]], [to_stop["lon"], to_stop["lat"]]]
             )
             graph.add_edge(edge)
 
@@ -126,7 +122,6 @@ def build_multimodal_graph_from_network(network: TransitNetwork) -> MultimodalGr
                                 base_fare_inr=0.0,
                                 route_name="Interchange Walk",
                                 headway_sec=0,
-                                polyline=[[u["lon"], u["lat"]], [v["lon"], v["lat"]]]
                             ))
 
     # 5. Copy any existing dynamic delays

@@ -65,7 +65,6 @@ class MultimodalRoutingEngine:
                 distance_meters=0.0,
                 waiting_time_sec=0,
                 estimated_fare_inr=0.0,
-                polyline=[[origin.lon, origin.lat], [destination.lon, destination.lat]],
                 assumptions=["Origin and destination are at the same location."]
             )
             journey = Journey(
@@ -151,7 +150,6 @@ class MultimodalRoutingEngine:
             distance_meters=round(distance_m, 1),
             waiting_time_sec=0,
             estimated_fare_inr=0.0,
-            polyline=[[origin.lon, origin.lat], [destination.lon, destination.lat]],
             assumptions=[f"Constant pedestrian walking speed: {self.walk_speed} m/s (4.3 km/h)."]
         )
         return Journey(
@@ -167,7 +165,7 @@ class MultimodalRoutingEngine:
             modes_used=[TransportMode.WALK],
             legs=[leg],
             is_live_adjusted=False,
-            assumptions=["Pedestrian path based on straight-line Euclidean distance with 1.25x urban detour factor."]
+            assumptions=["Walking time and distance use the great-circle distance between endpoints."]
         )
 
     def _build_driving_journey(
@@ -195,7 +193,6 @@ class MultimodalRoutingEngine:
             distance_meters=round(road_distance_m, 1),
             waiting_time_sec=180,
             estimated_fare_inr=estimated_fare,
-            polyline=[[origin.lon, origin.lat], [destination.lon, destination.lat]],
             assumptions=[
                 "Average urban road speed 18 km/h.",
                 "Estimated fare calibrated to Bengaluru Auto-rickshaw base rate (₹30 first 2km, ₹18/km after)."
@@ -270,7 +267,6 @@ class MultimodalRoutingEngine:
                 base_duration_sec=walk_dur,
                 base_fare_inr=0.0,
                 route_name="Walk to Station/Stop",
-                polyline=[[origin.lon, origin.lat], [stop["lon"], stop["lat"]]]
             ))
 
         # Connect nearby stops to destination
@@ -290,7 +286,6 @@ class MultimodalRoutingEngine:
                 base_duration_sec=walk_dur,
                 base_fare_inr=0.0,
                 route_name="Walk to Destination",
-                polyline=[[stop["lon"], stop["lat"]], [destination.lon, destination.lat]]
             ))
 
         # Execute Pareto search
@@ -360,10 +355,7 @@ class MultimodalRoutingEngine:
                 prev["duration_sec"] += edge.base_duration_sec
                 prev["distance_meters"] += edge.distance_meters
                 prev["fare_inr"] += edge.base_fare_inr
-                if to_node and to_name not in prev["intermediate_stops"]:
-                    prev["intermediate_stops"].append(to_name)
-                if edge.polyline:
-                    prev["polyline"].extend(edge.polyline[1:])
+                prev["stop_sequence"].append(edge.to_node)
             else:
                 grouped_legs.append({
                     "mode": edge.mode,
@@ -383,8 +375,7 @@ class MultimodalRoutingEngine:
                     "distance_meters": edge.distance_meters,
                     "fare_inr": edge.base_fare_inr,
                     "waiting_time_sec": wait_and_transfer_sec,
-                    "intermediate_stops": [],
-                    "polyline": list(edge.polyline)
+                    "stop_sequence": [edge.from_node, edge.to_node] if edge.edge_type == EdgeType.TRANSIT else []
                 })
 
         for idx, g in enumerate(grouped_legs):
@@ -430,8 +421,9 @@ class MultimodalRoutingEngine:
                 distance_meters=round(leg_dist, 1),
                 waiting_time_sec=leg_wait,
                 estimated_fare_inr=round(leg_fare, 1),
-                intermediate_stops=g["intermediate_stops"][:-1] if g["intermediate_stops"] else [],
-                polyline=g["polyline"],
+                intermediate_stops=[self.network.stops[stop]["name"] for stop in g["stop_sequence"][1:-1]],
+                route_id=g["route_id"],
+                stop_sequence=g["stop_sequence"],
                 assumptions=assumptions
             ))
 

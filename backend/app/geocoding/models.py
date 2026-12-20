@@ -22,6 +22,7 @@ class SearchMeta(BaseModel):
     cache_hit: bool = False
     fallback_triggered: bool = False
     degraded: bool = False
+    timings_ms: dict[str, float] | None = None
 
 
 class SearchResponse(BaseModel):

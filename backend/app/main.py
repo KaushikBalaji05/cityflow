@@ -22,7 +22,7 @@ async def lifespan(app):
         app.state.geocoding = GeocodingService(
             GeoapifyAdapter(client, settings.GEOAPIFY_API_KEY), PhotonAdapter(client, settings.PHOTON_URL),
             cache, settings.GEOCODING_CONFIDENCE, settings.GEOCODING_STREET_CONFIDENCE,
-            settings.GEOCODING_BUILDING_CONFIDENCE, timeout=settings.GEOCODING_TIMEOUT_SECONDS + 1)
+            settings.GEOCODING_BUILDING_CONFIDENCE, timeout=settings.GEOCODING_TIMEOUT_SECONDS, l1_ttl=300.0)
         yield
 
 app = FastAPI(

@@ -34,7 +34,7 @@ class Settings(BaseModel):
     USE_POSTGIS: bool = os.getenv("USE_POSTGIS", "false").lower() == "true"
     GEOAPIFY_API_KEY: str = os.getenv("GEOAPIFY_API_KEY", "")
     PHOTON_URL: str = os.getenv("PHOTON_URL", "http://127.0.0.1:2322")
-    GEOCODING_TIMEOUT_SECONDS: float = float(os.getenv("GEOCODING_TIMEOUT_SECONDS", "4"))
+    GEOCODING_TIMEOUT_SECONDS: float = float(os.getenv("GEOCODING_TIMEOUT_SECONDS", "3"))
     GEOCODING_CACHE_TTL_SECONDS: int = int(os.getenv("GEOCODING_CACHE_TTL_SECONDS", "604800"))
     GEOCODING_CONFIDENCE: float = float(os.getenv("GEOCODING_CONFIDENCE", "0.85"))
     GEOCODING_STREET_CONFIDENCE: float = float(os.getenv("GEOCODING_STREET_CONFIDENCE", "0.65"))

@@ -346,3 +346,73 @@ def test_search_relevance_and_ranking_regressions():
     ranked_thavarekere = rank_unique("Thavarekere, Magadi Road", [thavarekere_btm, thavarekere_magadi])
     assert ranked_thavarekere[0].name == "Tavarekere"
 
+
+def test_l1_cache_prefix_reuse_and_timings():
+    async def scenario():
+        indira = place(name="Indiranagar", category="suburb", display_address="Indiranagar, Bengaluru", confidence=0.95)
+        indira_metro = place(name="Indiranagar Metro Station", category="public_transport.subway", display_address="100 Feet Rd, Indiranagar, Bengaluru", confidence=0.95)
+        s = GeocodingService(
+            AsyncMock(autocomplete=AsyncMock(return_value=[indira, indira_metro])),
+            AsyncMock(autocomplete=AsyncMock(return_value=[])),
+            MemoryCache(),
+            l1_ttl=60.0,
+        )
+        first = await s.autocomplete("Indiranag")
+        assert not first.meta.cache_hit
+        assert first.meta.timings_ms is not None and "total_ms" in first.meta.timings_ms
+        assert s.primary.autocomplete.await_count == 1
+
+        # Exact L1 hit
+        second = await s.autocomplete("  INDIRANAG ")
+        assert second.meta.cache_hit
+        assert s.primary.autocomplete.await_count == 1
+
+        # Exhaustive (<10 results) prefix reuse for incremental typing
+        third = await s.autocomplete("Indiranagar")
+        assert third.meta.cache_hit
+        assert third.meta.timings_ms.get("prefix_reused") == 1.0
+        assert s.primary.autocomplete.await_count == 1
+
+        # Non-exhaustive (10 results) must NOT reuse prefix
+        many = [place(place_id=f"geoapify:{i}", name=f"Koramangala {i}", display_address="Koramangala, Bengaluru", confidence=0.95) for i in range(10)]
+        s2 = GeocodingService(
+            AsyncMock(autocomplete=AsyncMock(return_value=many)),
+            AsyncMock(autocomplete=AsyncMock(return_value=[])),
+            MemoryCache(),
+            l1_ttl=60.0,
+        )
+        await s2.autocomplete("Koramang")
+        await s2.autocomplete("Koramangala")
+        assert s2.primary.autocomplete.await_count == 2
+    run(scenario())
+
+
+def test_parallel_fallback_variants_and_metro_vs_neighbourhood():
+    async def scenario():
+        async def slow_fallback(q, limit):
+            await asyncio.sleep(0.05)
+            return [place(place_id=f"photon:{q}", name=q, display_address=f"{q}, Bengaluru", provider="photon", confidence=None)]
+
+        s = GeocodingService(
+            AsyncMock(autocomplete=AsyncMock(side_effect=ProviderError("down"))),
+            AsyncMock(autocomplete=AsyncMock(side_effect=slow_fallback)),
+            MemoryCache(),
+            timeout=1.0,
+        )
+        t0 = asyncio.get_running_loop().time()
+        res = await s.autocomplete("Murugeshpalya Bus Stop")
+        elapsed = asyncio.get_running_loop().time() - t0
+        assert res.meta.fallback_triggered
+        assert res.meta.degraded
+        assert elapsed < 0.25  # Variants ran concurrently, not sequentially
+        assert res.results
+
+        # Metro station vs neighbourhood selection preserves metro intent when queried
+        from app.geocoding.relevance import rank_unique
+        metro = place(place_id="geoapify:m", name="Indiranagar Metro Station", category="public_transport.subway", display_address="Indiranagar, Bengaluru", confidence=0.92)
+        area = place(place_id="geoapify:a", name="Indiranagar", category="suburb", display_address="Indiranagar, Bengaluru", confidence=0.95)
+        ranked = rank_unique("Indiranagar Metro", [area, metro])
+        assert ranked[0].name == "Indiranagar Metro Station"
+    run(scenario())
+
+

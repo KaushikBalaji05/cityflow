@@ -79,9 +79,11 @@ services:
       PHOTON_URL: http://photon:2322
       USE_POSTGIS: "true"
       NETWORK_DATA_PATH: /data/bengaluru/network.json
+      TRANSIT_GEOMETRY_PATH: /data/geometry/transit.json
       WALKING_RADIUS_METERS: ${WALKING_RADIUS_METERS:-3000}
     volumes:
       - ./data/bengaluru:/data/bengaluru:ro
+      - ./data/raw/geometry/transit.json:/data/geometry/transit.json:ro
     ports:
       - "8000:8000"
     depends_on:

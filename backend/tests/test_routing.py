@@ -235,3 +235,310 @@ def test_unreachable_destination_handling():
     # The API must not crash; either direct walk or empty/fallback candidate
     assert isinstance(res.journeys, list)
 
+
+def test_engine_reuses_frozen_base_graph_without_mutation(monkeypatch):
+    """
+    MultimodalRoutingEngine must build and freeze the base graph once in __init__,
+    never call build_multimodal_graph_from_network during plan_journey, and never
+    mutate base graph nodes/edges/delays across requests.
+    """
+    import app.routing.engine as engine_module
+
+    build_calls = {"count": 0}
+    real_builder = engine_module.build_multimodal_graph_from_network
+
+    def counting_builder(net):
+        build_calls["count"] += 1
+        return real_builder(net)
+
+    monkeypatch.setattr(engine_module, "build_multimodal_graph_from_network", counting_builder)
+
+    network = TransitNetwork(settings.NETWORK_DATA_PATH)
+    engine = MultimodalRoutingEngine(network)
+    assert build_calls["count"] == 1
+    assert engine.base_graph.is_frozen
+
+    base_node_keys = set(engine.base_graph.nodes.keys())
+    base_edge_counts = {k: len(engine.base_graph.get_edges(k)) for k in base_node_keys}
+
+    req = PlanRequest(
+        origin=Location(lat=12.9581, lon=77.6572, name="Murugeshpalya"),
+        destination=Location(lat=12.9698, lon=77.7499, name="Whitefield"),
+        allowed_modes=[TransportMode.WALK, TransportMode.BUS, TransportMode.METRO],
+        objective=RoutingObjective.FASTEST,
+    )
+    engine.plan_journey(req)
+    network.set_dynamic_delay("bus_murugeshpalya", "bus_rajeshwari_theater", "bmtc_335e_eastbound", 900)
+    resp_delayed = engine.plan_journey(req)
+    network.clear_dynamic_delays()
+    resp_clear = engine.plan_journey(req)
+
+    # Base graph was built only once and remained completely untouched.
+    assert build_calls["count"] == 1
+    assert set(engine.base_graph.nodes.keys()) == base_node_keys
+    assert {k: len(engine.base_graph.get_edges(k)) for k in base_node_keys} == base_edge_counts
+    assert len(engine.base_graph.dynamic_delays) == 0
+    assert any(j.is_live_adjusted for j in resp_delayed.journeys if TransportMode.BUS in j.modes_used)
+    assert all(not j.is_live_adjusted for j in resp_clear.journeys)
+
+
+def test_deterministic_modes_used_and_dedup_preserves_distinct_routes():
+    """
+    modes_used ordering must follow canonical order regardless of hash seed or leg order,
+    and _rank_journeys must collapse true duplicates while preserving distinct routes
+    with identical rounded duration, fare, and transfer counts.
+    """
+    from app.schemas.journey import Journey, RouteLeg
+
+    network = TransitNetwork(settings.NETWORK_DATA_PATH)
+    engine = MultimodalRoutingEngine(network)
+
+    def make_journey(jid, route_id, from_id, to_id, modes):
+        legs = [
+            RouteLeg(
+                leg_index=i,
+                mode=m,
+                route_name=route_id,
+                route_id=route_id if m != TransportMode.WALK else None,
+                from_stop_id=from_id,
+                from_stop_name=from_id,
+                from_lat=12.97,
+                from_lon=77.59,
+                to_stop_id=to_id,
+                to_stop_name=to_id,
+                to_lat=12.98,
+                to_lon=77.60,
+                departure_time_offset_sec=0,
+                arrival_time_offset_sec=600,
+                duration_sec=600,
+                distance_meters=3000.0,
+                estimated_fare_inr=20.0,
+            )
+            for i, m in enumerate(modes)
+        ]
+        return Journey(
+            journey_id=jid,
+            objective=RoutingObjective.FASTEST,
+            summary="Test",
+            total_duration_sec=1200,
+            total_walking_duration_sec=0,
+            total_walking_distance_meters=0.0,
+            total_waiting_time_sec=0,
+            total_transfers=1,
+            estimated_fare_inr=20.0,
+            modes_used=modes,
+            legs=legs,
+        )
+
+    j_route_a = make_journey("j1", "route_A", "s1", "s2", [TransportMode.BUS, TransportMode.METRO])
+    j_route_a_dup = make_journey("j2", "route_A", "s1", "s2", [TransportMode.BUS, TransportMode.METRO])
+    j_route_b = make_journey("j3", "route_B", "s1", "s3", [TransportMode.BUS, TransportMode.METRO])
+
+    ranked = engine._rank_journeys([j_route_b, j_route_a_dup, j_route_a], RoutingObjective.FASTEST)
+    assert len(ranked) == 2
+    route_ids = [j.legs[0].route_id for j in ranked]
+    assert route_ids == ["route_A", "route_B"]
+
+    # Repeated end-to-end plans must emit identical canonical modes_used ordering
+    req = PlanRequest(
+        origin=Location(lat=12.9155, lon=77.5736, name="Banashankari"),
+        destination=Location(lat=12.9784, lon=77.6408, name="Indiranagar"),
+        allowed_modes=[TransportMode.WALK, TransportMode.BUS, TransportMode.METRO],
+        objective=RoutingObjective.FASTEST,
+    )
+    r1 = engine.plan_journey(req)
+    r2 = engine.plan_journey(req)
+    canon = {TransportMode.WALK: 0, TransportMode.METRO: 1, TransportMode.BUS: 2, TransportMode.DRIVE: 3}
+    for j in r1.journeys:
+        assert j.modes_used == sorted(j.modes_used, key=lambda m: canon[m])
+    assert [[m.value for m in j.modes_used] for j in r1.journeys] == [
+        [m.value for m in j.modes_used] for j in r2.journeys
+    ]
+
+
+def test_concurrent_independent_routing_requests():
+    """
+    Concurrent plan_journey calls sharing one MultimodalRoutingEngine must succeed
+    independently without cross-request node/edge/delay interference.
+    """
+    from concurrent.futures import ThreadPoolExecutor
+
+    network = TransitNetwork(settings.NETWORK_DATA_PATH)
+    engine = MultimodalRoutingEngine(network)
+
+    requests = [
+        PlanRequest(
+            origin=Location(lat=12.9581, lon=77.6572, name="Murugeshpalya"),
+            destination=Location(lat=12.9698, lon=77.7499, name="Whitefield"),
+            allowed_modes=[TransportMode.WALK, TransportMode.BUS, TransportMode.METRO],
+            objective=RoutingObjective.FASTEST,
+        ),
+        PlanRequest(
+            origin=Location(lat=12.9155, lon=77.5736, name="Banashankari"),
+            destination=Location(lat=12.9755, lon=77.6066, name="MG Road"),
+            allowed_modes=[TransportMode.WALK, TransportMode.BUS, TransportMode.METRO],
+            objective=RoutingObjective.FASTEST,
+        ),
+        PlanRequest(
+            origin=Location(lat=13.0358, lon=77.5970, name="Hebbal"),
+            destination=Location(lat=12.9260, lon=77.6845, name="Bellandur"),
+            allowed_modes=[TransportMode.WALK, TransportMode.BUS],
+            objective=RoutingObjective.FASTEST,
+        ),
+        PlanRequest(
+            origin=Location(lat=12.9784, lon=77.6408, name="Indiranagar"),
+            destination=Location(lat=12.9698, lon=77.7499, name="Whitefield"),
+            allowed_modes=[TransportMode.WALK, TransportMode.METRO],
+            objective=RoutingObjective.FASTEST,
+        ),
+    ]
+
+    expected = [
+        (r.journeys[0].total_duration_sec, r.journeys[0].estimated_fare_inr, r.journeys[0].total_transfers)
+        for r in (engine.plan_journey(req) for req in requests)
+    ]
+
+    def run(idx):
+        req = requests[idx % len(requests)]
+        resp = engine.plan_journey(req)
+        j0 = resp.journeys[0]
+        return idx % len(requests), (j0.total_duration_sec, j0.estimated_fare_inr, j0.total_transfers)
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        results = list(pool.map(run, range(64)))
+
+    for req_idx, summary in results:
+        assert summary == expected[req_idx]
+    assert len(engine.base_graph.nodes) == len(network.stops)
+    assert len(engine.base_graph.dynamic_delays) == 0
+
+
+def test_concurrent_routing_reads_with_atomic_live_delay_updates_and_resets():
+    """
+    Concurrent plan_journey reads interleaved with atomic replace_dynamic_delays
+    updates and clear_dynamic_delays resets must never observe torn snapshots
+    (half-applied delays) or corrupt the shared base graph.
+    """
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+
+    network = TransitNetwork(settings.NETWORK_DATA_PATH)
+    engine = MultimodalRoutingEngine(network)
+
+    req = PlanRequest(
+        origin=Location(lat=13.0358, lon=77.5970, name="Hebbal"),
+        destination=Location(lat=12.9172, lon=77.6227, name="Silk Board"),
+        allowed_modes=[TransportMode.WALK, TransportMode.BUS],
+        objective=RoutingObjective.FASTEST,
+    )
+
+    # Known consistent baseline duration (0 delay)
+    baseline_dur = engine.plan_journey(req).journeys[0].total_duration_sec
+    route = network.routes["bmtc_500d_southbound"]
+    stops = route["stops"]
+    seg1 = (stops[0], stops[1], "bmtc_500d_southbound")
+    seg2 = (stops[1], stops[2], "bmtc_500d_southbound")
+    batch_delay = {seg1: 600, seg2: 600}
+
+    # Known consistent all-or-nothing delayed duration (+1200s total)
+    network.replace_dynamic_delays(batch_delay)
+    delayed_dur = engine.plan_journey(req).journeys[0].total_duration_sec
+    assert delayed_dur == baseline_dur + 1200
+    network.clear_dynamic_delays()
+
+    allowed_durations = {baseline_dur, delayed_dur}
+    stop_event = threading.Event()
+    readers_started = threading.Barrier(7)
+    errors = []
+    observed = []
+
+    def writer():
+        try:
+            readers_started.wait(timeout=5)
+            i = 0
+            while not stop_event.is_set():
+                if i % 2 == 0:
+                    network.replace_dynamic_delays(batch_delay)
+                else:
+                    network.clear_dynamic_delays()
+                i += 1
+        except Exception as exc:
+            errors.append(exc)
+
+    def reader():
+        local_obs = []
+        try:
+            readers_started.wait(timeout=5)
+            for _ in range(25):
+                resp = engine.plan_journey(req)
+                j0 = resp.journeys[0]
+                local_obs.append((j0.total_duration_sec, j0.is_live_adjusted))
+            return local_obs
+        except Exception as exc:
+            errors.append(exc)
+            return local_obs
+
+    with ThreadPoolExecutor(max_workers=7) as pool:
+        wf = pool.submit(writer)
+        rfs = [pool.submit(reader) for _ in range(6)]
+        for rf in rfs:
+            observed.extend(rf.result())
+        stop_event.set()
+        wf.result()
+
+    assert not errors
+    assert len(observed) == 150
+    for dur, is_live in observed:
+        assert dur in allowed_durations, f"Observed torn snapshot duration {dur}, expected {allowed_durations}"
+        assert is_live == (dur == delayed_dur)
+    assert len(engine.base_graph.dynamic_delays) == 0
+
+
+def test_determinism_across_python_hash_seeds():
+    """
+    Separate Python subprocesses with distinct PYTHONHASHSEED values must return
+    identical modes_used, summaries, durations, fares, and leg sequences.
+    """
+    import json
+    import os
+    import subprocess
+    import sys
+
+    script = (
+        "import json; "
+        "from app.core.config import settings; "
+        "from app.routing.graph import TransitNetwork; "
+        "from app.routing.engine import MultimodalRoutingEngine; "
+        "from app.schemas.journey import Location, PlanRequest, RoutingObjective, TransportMode; "
+        "eng = MultimodalRoutingEngine(TransitNetwork(settings.NETWORK_DATA_PATH)); "
+        "req = PlanRequest("
+        "origin=Location(lat=12.9581, lon=77.6572, name='Murugeshpalya'), "
+        "destination=Location(lat=12.9698, lon=77.7499, name='Whitefield'), "
+        "allowed_modes=[TransportMode.WALK, TransportMode.BUS, TransportMode.METRO], "
+        "objective=RoutingObjective.FASTEST); "
+        "resp = eng.plan_journey(req); "
+        "out = [(j.summary, [m.value for m in j.modes_used], j.total_duration_sec, j.estimated_fare_inr, "
+        "[(l.mode.value, l.route_id, l.from_stop_id, l.to_stop_id) for l in j.legs]) for j in resp.journeys]; "
+        "print(json.dumps(out))"
+    )
+
+    backend_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+    outputs = []
+    for seed in ("1", "42", "9999"):
+        env = os.environ.copy()
+        env["PYTHONHASHSEED"] = seed
+        env["PYTHONPATH"] = backend_dir
+        env["PYTHONDONTWRITEBYTECODE"] = "1"
+        proc = subprocess.run(
+            [sys.executable, "-c", script],
+            cwd=backend_dir,
+            env=env,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        outputs.append(json.loads(proc.stdout.strip()))
+
+    assert outputs[0] == outputs[1] == outputs[2]
+    assert len(outputs[0]) > 0
+

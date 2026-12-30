@@ -6,6 +6,7 @@ from app.core.config import settings
 from app.routing.graph import TransitNetwork, haversine_distance_meters
 from app.routing.multimodal_graph import (
     MultimodalGraph,
+    QueryGraphOverlay,
     GraphNode,
     GraphEdge,
     EdgeType,
@@ -24,18 +25,23 @@ from app.schemas.journey import (
 )
 
 
+_CANONICAL_MODE_ORDER: Dict[TransportMode, int] = {
+    TransportMode.WALK: 0,
+    TransportMode.METRO: 1,
+    TransportMode.BUS: 2,
+    TransportMode.DRIVE: 3,
+}
+
+
 class MultimodalRoutingEngine:
     def __init__(self, network: TransitNetwork, stop_lookup=None):
         self.network = network
         self.stop_lookup = stop_lookup or network.find_nearest_stops
         self.walk_speed = settings.WALKING_SPEED_MPS
         self.transfer_penalty = settings.TRANSFER_PENALTY_SEC
-        self.base_graph = build_multimodal_graph_from_network(network)
-        self.router = ParetoDijkstraRouter(
-            self.base_graph,
-            transfer_penalty_sec=self.transfer_penalty,
-            walking_speed_mps=self.walk_speed
-        )
+        # Build and freeze the shared base graph once; every query overlays isolated
+        # virtual origin/destination nodes and a per-request snapshot of dynamic delays.
+        self.base_graph = build_multimodal_graph_from_network(network).freeze()
 
     def plan_journey(self, request: PlanRequest) -> PlanResponse:
         origin = request.origin
@@ -228,8 +234,13 @@ class MultimodalRoutingEngine:
         origin_node_id = f"temp_origin_{str(uuid.uuid4())[:6]}"
         dest_node_id = f"temp_dest_{str(uuid.uuid4())[:6]}"
 
-        # Create temporary working graph
-        search_graph = build_multimodal_graph_from_network(self.network)
+        # Capture one immutable delay snapshot reference per request so concurrent
+        # live updates or resets cannot produce torn snapshots mid-search.
+        delay_snapshot = self.network.get_dynamic_delays_snapshot()
+        has_live_delays = bool(delay_snapshot)
+
+        # Isolated per-query overlay backed by the frozen shared base graph.
+        search_graph = QueryGraphOverlay(self.base_graph, dynamic_delays=delay_snapshot)
 
         # Add temporary origin & destination nodes
         search_graph.add_node(GraphNode(
@@ -304,7 +315,7 @@ class MultimodalRoutingEngine:
 
         journeys: List[Journey] = []
         for state in pareto_states:
-            journey = self._convert_state_to_journey(state, origin, destination)
+            journey = self._convert_state_to_journey(state, origin, destination, has_live_delays=has_live_delays)
             if journey:
                 journeys.append(journey)
 
@@ -314,7 +325,8 @@ class MultimodalRoutingEngine:
         self,
         state: SearchState,
         origin: Location,
-        destination: Location
+        destination: Location,
+        has_live_delays: Optional[bool] = None,
     ) -> Optional[Journey]:
         if not state.path:
             return None
@@ -427,11 +439,15 @@ class MultimodalRoutingEngine:
                 assumptions=assumptions
             ))
 
-        modes_used = list({leg.mode for leg in legs})
+        modes_used = sorted(
+            {leg.mode for leg in legs},
+            key=lambda m: (_CANONICAL_MODE_ORDER.get(m, 99), m.value),
+        )
         summary_modes = [m.value.title() for m in modes_used if m != TransportMode.WALK]
         summary = " + ".join(summary_modes) if summary_modes else "Walking Route"
 
-        has_live_delays = len(self.network.dynamic_delays) > 0
+        if has_live_delays is None:
+            has_live_delays = bool(self.network.dynamic_delays)
         assumptions = [
             f"Multi-objective Pareto-optimal route ({state.transfers} transfer(s)).",
             f"Total waiting & interchange delay: {int(total_wait_sec/60)} min."
@@ -455,19 +471,34 @@ class MultimodalRoutingEngine:
             assumptions=assumptions
         )
 
+    @staticmethod
+    def _journey_identity(j: Journey):
+        return (
+            tuple(m.value for m in j.modes_used),
+            tuple(
+                (leg.mode.value, leg.route_id or leg.route_name, leg.from_stop_id, leg.to_stop_id)
+                for leg in j.legs
+            ),
+            j.total_duration_sec,
+            round(j.estimated_fare_inr, 2),
+            j.total_transfers,
+            round(j.total_walking_distance_meters, 1),
+        )
+
     def _rank_journeys(self, journeys: List[Journey], objective: RoutingObjective) -> List[Journey]:
         if not journeys:
             return []
 
         def sort_key(j: Journey):
+            tie = self._journey_identity(j)
             if objective == RoutingObjective.FASTEST:
-                return (j.total_duration_sec, j.total_transfers, j.total_walking_distance_meters, j.estimated_fare_inr)
+                return (j.total_duration_sec, j.total_transfers, j.total_walking_distance_meters, j.estimated_fare_inr, tie)
             elif objective == RoutingObjective.LOWEST_COST:
-                return (j.estimated_fare_inr, j.total_duration_sec, j.total_transfers)
+                return (j.estimated_fare_inr, j.total_duration_sec, j.total_transfers, tie)
             elif objective == RoutingObjective.LEAST_WALKING:
-                return (j.total_walking_distance_meters, j.total_duration_sec, j.total_transfers)
+                return (j.total_walking_distance_meters, j.total_duration_sec, j.total_transfers, tie)
             elif objective == RoutingObjective.FEWEST_TRANSFERS:
-                return (j.total_transfers, j.total_duration_sec, j.total_walking_distance_meters)
+                return (j.total_transfers, j.total_duration_sec, j.total_walking_distance_meters, tie)
             elif objective == RoutingObjective.BALANCED:
                 score = (
                     (j.total_duration_sec / 60.0)
@@ -475,20 +506,16 @@ class MultimodalRoutingEngine:
                     + (j.total_transfers * 10.0)
                     + ((j.total_walking_distance_meters / 1000.0) * 15.0)
                 )
-                return (score, j.total_duration_sec)
-            return (j.total_duration_sec,)
+                return (score, j.total_duration_sec, tie)
+            return (j.total_duration_sec, tie)
 
-        # Deduplicate identical journey signatures (same modes, duration within 60s, same fare)
+        # Deduplicate genuinely identical journeys without collapsing distinct routes,
+        # transfer hubs, or boarding/alighting stop sequences that share similar totals.
         unique_journeys: List[Journey] = []
         seen = set()
 
         for j in sorted(journeys, key=sort_key):
-            sig = (
-                tuple(m.value for m in j.modes_used),
-                round(j.total_duration_sec / 60.0),
-                round(j.estimated_fare_inr),
-                j.total_transfers
-            )
+            sig = self._journey_identity(j)
             if sig not in seen:
                 seen.add(sig)
                 unique_journeys.append(j)

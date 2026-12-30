@@ -1,6 +1,7 @@
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Dict, List, Optional, Set, Tuple, Any
+from types import MappingProxyType
+from typing import Dict, List, Mapping, Optional, Set, Tuple, Any
 import math
 
 from app.routing.graph import haversine_distance_meters
@@ -13,7 +14,19 @@ class EdgeType(str, Enum):
     ROAD = "road"
 
 
-@dataclass
+def _freeze_value(value: Any) -> Any:
+    if isinstance(value, Mapping):
+        return MappingProxyType({k: _freeze_value(v) for k, v in value.items()})
+    if isinstance(value, list):
+        return tuple(_freeze_value(v) for v in value)
+    if isinstance(value, tuple):
+        return tuple(_freeze_value(v) for v in value)
+    if isinstance(value, set):
+        return frozenset(_freeze_value(v) for v in value)
+    return value
+
+
+@dataclass(frozen=True)
 class GraphEdge:
     edge_id: str
     from_node: str
@@ -27,9 +40,18 @@ class GraphEdge:
     route_name: Optional[str] = None
     agency: Optional[str] = None
     headway_sec: int = 0
-    intermediate_stops: List[str] = field(default_factory=list)
-    polyline: List[List[float]] = field(default_factory=list)
-    metadata: Dict[str, Any] = field(default_factory=dict)
+    intermediate_stops: Tuple[str, ...] = ()
+    polyline: Tuple[Tuple[float, float], ...] = ()
+    metadata: Mapping[str, Any] = field(default_factory=lambda: MappingProxyType({}))
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "intermediate_stops", tuple(self.intermediate_stops))
+        object.__setattr__(
+            self,
+            "polyline",
+            tuple(tuple(pt) for pt in self.polyline),
+        )
+        object.__setattr__(self, "metadata", _freeze_value(self.metadata))
 
     def effective_duration(self, current_time_sec: int, dynamic_delay_sec: int = 0) -> int:
         """
@@ -43,7 +65,7 @@ class GraphEdge:
         return wait_time + self.base_duration_sec + max(0, dynamic_delay_sec)
 
 
-@dataclass
+@dataclass(frozen=True)
 class GraphNode:
     node_id: str
     name: str
@@ -87,35 +109,155 @@ class SearchState:
         )
         return not_worse and strictly_better
 
+    def equivalent_to(self, other: "SearchState", tolerance: float = 1e-4) -> bool:
+        """
+        True iff all four objective values are equal within tolerance.
+        """
+        return (
+            self.time_sec == other.time_sec and
+            abs(self.fare_inr - other.fare_inr) <= tolerance and
+            self.transfers == other.transfers and
+            abs(self.walk_dist_m - other.walk_dist_m) <= tolerance
+        )
+
+
+class _CombinedNodesView:
+    """
+    Lightweight read-only view merging immutable base graph nodes with
+    per-query virtual nodes without copying the base node dictionary.
+    """
+    __slots__ = ("_base", "_extra")
+
+    def __init__(self, base: Mapping[str, GraphNode], extra: Mapping[str, GraphNode]):
+        self._base = base
+        self._extra = extra
+
+    def __contains__(self, node_id: object) -> bool:
+        return node_id in self._extra or node_id in self._base
+
+    def __getitem__(self, node_id: str) -> GraphNode:
+        if node_id in self._extra:
+            return self._extra[node_id]
+        return self._base[node_id]
+
+    def get(self, node_id: str, default: Optional[GraphNode] = None) -> Optional[GraphNode]:
+        if node_id in self._extra:
+            return self._extra[node_id]
+        return self._base.get(node_id, default)
+
+    def __iter__(self):
+        yield from self._base
+        for k in self._extra:
+            if k not in self._base:
+                yield k
+
+    def __len__(self) -> int:
+        return len(self._base) + sum(1 for k in self._extra if k not in self._base)
+
 
 class MultimodalGraph:
     """
     Directed multimodal graph representing transit lines, road links, transfer corridors,
-    and pedestrian access paths.
+    and pedestrian access paths. Can be frozen for safe concurrent read-only reuse.
     """
     def __init__(self):
+        self._frozen = False
         self.nodes: Dict[str, GraphNode] = {}
         self.adjacency: Dict[str, List[GraphEdge]] = {}
         self.dynamic_delays: Dict[Tuple[str, str, Optional[str]], int] = {} # (u, v, route_id) -> delay_sec
 
+    @property
+    def is_frozen(self) -> bool:
+        return self._frozen
+
+    def freeze(self) -> "MultimodalGraph":
+        """
+        Makes this graph immutable in place using MappingProxyType and tuples
+        so shared instances cannot be mutated across concurrent requests.
+        """
+        if self._frozen:
+            return self
+        self.nodes = MappingProxyType(dict(self.nodes))  # type: ignore[assignment]
+        self.adjacency = MappingProxyType(
+            {node_id: tuple(edges) for node_id, edges in self.adjacency.items()}
+        )  # type: ignore[assignment]
+        self.dynamic_delays = MappingProxyType(dict(self.dynamic_delays))  # type: ignore[assignment]
+        self._frozen = True
+        return self
+
     def add_node(self, node: GraphNode):
+        if self._frozen:
+            raise RuntimeError("Cannot mutate a frozen MultimodalGraph.")
         self.nodes[node.node_id] = node
         if node.node_id not in self.adjacency:
             self.adjacency[node.node_id] = []
 
     def add_edge(self, edge: GraphEdge):
+        if self._frozen:
+            raise RuntimeError("Cannot mutate a frozen MultimodalGraph.")
         if edge.from_node not in self.nodes or edge.to_node not in self.nodes:
             raise ValueError(f"Edge nodes {edge.from_node} -> {edge.to_node} must exist in graph before adding edge.")
         self.adjacency[edge.from_node].append(edge)
 
-    def get_edges(self, node_id: str) -> List[GraphEdge]:
-        return self.adjacency.get(node_id, [])
+    def get_edges(self, node_id: str) -> Any:
+        return self.adjacency.get(node_id, ())
 
     def set_dynamic_delay(self, from_node: str, to_node: str, route_id: Optional[str], delay_sec: int):
+        if self._frozen:
+            raise RuntimeError("Cannot mutate a frozen MultimodalGraph.")
         self.dynamic_delays[(from_node, to_node, route_id)] = max(0, delay_sec)
 
     def get_dynamic_delay(self, from_node: str, to_node: str, route_id: Optional[str]) -> int:
         return self.dynamic_delays.get((from_node, to_node, route_id), 0)
 
     def clear_dynamic_delays(self):
+        if self._frozen:
+            raise RuntimeError("Cannot mutate a frozen MultimodalGraph.")
         self.dynamic_delays.clear()
+
+
+class QueryGraphOverlay:
+    """
+    Isolated per-request graph overlay backed by a frozen MultimodalGraph.
+    Holds virtual origin/destination nodes, access/egress edges, and a frozen
+    snapshot of dynamic delays without mutating or copying the base graph.
+    """
+    def __init__(
+        self,
+        base_graph: MultimodalGraph,
+        dynamic_delays: Optional[Mapping[Tuple[str, str, Optional[str]], int]] = None,
+    ):
+        self.base_graph = base_graph
+        self.extra_nodes: Dict[str, GraphNode] = {}
+        self.extra_edges: Dict[str, List[GraphEdge]] = {}
+        if isinstance(dynamic_delays, MappingProxyType):
+            self.dynamic_delays: Mapping[Tuple[str, str, Optional[str]], int] = dynamic_delays
+        else:
+            self.dynamic_delays = MappingProxyType(
+                dict(dynamic_delays) if dynamic_delays is not None else {}
+            )
+        self.nodes = _CombinedNodesView(base_graph.nodes, self.extra_nodes)
+
+    def add_node(self, node: GraphNode):
+        if node.node_id in self.base_graph.nodes:
+            raise ValueError(f"Overlay node {node.node_id} collides with base graph node.")
+        self.extra_nodes[node.node_id] = node
+        if node.node_id not in self.extra_edges:
+            self.extra_edges[node.node_id] = []
+
+    def add_edge(self, edge: GraphEdge):
+        if edge.from_node not in self.nodes or edge.to_node not in self.nodes:
+            raise ValueError(f"Edge nodes {edge.from_node} -> {edge.to_node} must exist before adding edge.")
+        self.extra_edges.setdefault(edge.from_node, []).append(edge)
+
+    def get_edges(self, node_id: str) -> Any:
+        base_edges = self.base_graph.get_edges(node_id)
+        overlay_edges = self.extra_edges.get(node_id)
+        if not overlay_edges:
+            return base_edges
+        if not base_edges:
+            return overlay_edges
+        return (*base_edges, *overlay_edges)
+
+    def get_dynamic_delay(self, from_node: str, to_node: str, route_id: Optional[str]) -> int:
+        return self.dynamic_delays.get((from_node, to_node, route_id), 0)

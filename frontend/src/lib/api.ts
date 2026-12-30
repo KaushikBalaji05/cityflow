@@ -2,11 +2,11 @@ import { CorridorMetric, PlanRequest, PlanResponse, StopItem } from '@/types/jou
 
 // Fallback stops in case backend is starting up
 const FALLBACK_STOPS: StopItem[] = [
-  { id: 'metro_whitefield', name: 'Whitefield (Kadugodi) Metro', mode: 'metro', line: 'Purple Line', lat: 12.9698, lon: 77.7499, transfer_hub: false },
-  { id: 'metro_hopefarm', name: 'Hopefarm Channasandra Metro', mode: 'metro', line: 'Purple Line', lat: 12.9840, lon: 77.7516, transfer_hub: false },
-  { id: 'metro_itpl', name: 'Pattandur Agrahara (ITPL) Metro', mode: 'metro', line: 'Purple Line', lat: 12.9877, lon: 77.7378, transfer_hub: false },
-  { id: 'metro_kr_puram', name: 'KR Puram Metro Station', mode: 'metro', line: 'Purple Line', lat: 12.9982, lon: 77.6750, transfer_hub: true },
-  { id: 'metro_indiranagar', name: 'Indiranagar Metro Station', mode: 'metro', line: 'Purple Line', lat: 12.9784, lon: 77.6408, transfer_hub: false },
+  { id: 'metro_whitefield', name: 'Whitefield (Kadugodi) Metro Station', mode: 'metro', line: 'Purple Line', lat: 12.99519, lon: 77.757822, transfer_hub: true },
+  { id: 'metro_hopefarm', name: 'Hopefarm Channasandra Metro', mode: 'metro', line: 'Purple Line', lat: 12.987207, lon: 77.753864, transfer_hub: true },
+  { id: 'metro_itpl', name: 'Pattandur Agrahara (ITPL) Metro', mode: 'metro', line: 'Purple Line', lat: 12.9877, lon: 77.7378, transfer_hub: true },
+  { id: 'metro_kr_puram', name: 'KR Puram Metro Station', mode: 'metro', line: 'Purple Line', lat: 12.999884, lon: 77.677842, transfer_hub: true },
+  { id: 'metro_indiranagar', name: 'Indiranagar Metro Station', mode: 'metro', line: 'Purple Line', lat: 12.978308, lon: 77.638659, transfer_hub: true },
   { id: 'metro_mg_road', name: 'MG Road Metro Station', mode: 'metro', line: 'Purple Line', lat: 12.9755, lon: 77.6066, transfer_hub: false },
   { id: 'metro_majestic', name: 'Nadaprabhu Kempegowda Majestic Metro', mode: 'metro', line: 'Interchange', lat: 12.9756, lon: 77.5728, transfer_hub: true },
   { id: 'metro_banashankari', name: 'Banashankari Metro Station', mode: 'metro', line: 'Green Line', lat: 12.9155, lon: 77.5736, transfer_hub: true },
@@ -17,7 +17,7 @@ const FALLBACK_STOPS: StopItem[] = [
   { id: 'bus_murugeshpalya', name: 'Murugeshpalya Bus Stop', mode: 'bus', line: 'Old Airport Road Trunk', lat: 12.9585, lon: 77.6575, transfer_hub: false },
   { id: 'bus_domlur_ttmc', name: 'Domlur TTMC Bus Station', mode: 'bus', line: 'Old Airport Road Trunk', lat: 12.9610, lon: 77.6387, transfer_hub: true },
   { id: 'bus_marathahalli_bridge', name: 'Marathahalli Bridge Bus Stop', mode: 'bus', line: 'ORR Hub', lat: 12.9562, lon: 77.7011, transfer_hub: true },
-  { id: 'bus_whitefield_ttmc', name: 'Whitefield TTMC Bus Station', mode: 'bus', line: 'Whitefield Trunk', lat: 12.9695, lon: 77.7505, transfer_hub: true },
+  { id: 'bus_whitefield_ttmc', name: 'Kadugodi Bus Station (Whitefield Metro)', mode: 'bus', line: 'Whitefield Road Trunk', lat: 12.995714, lon: 77.758301, transfer_hub: true },
 ];
 
 function getApiUrls(path: string): string[] {

@@ -1,7 +1,9 @@
 import json
 import math
 import os
-from typing import Dict, List, Optional, Tuple, Any
+import threading
+from types import MappingProxyType
+from typing import Dict, List, Mapping, Optional, Tuple, Any
 
 
 def haversine_distance_meters(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
@@ -33,8 +35,10 @@ class TransitNetwork:
         self.routes: Dict[str, Dict[str, Any]] = {}
         self.transfer_edges: List[Dict[str, Any]] = []
         self.metadata: Dict[str, Any] = {}
-        # Dynamic edge weight modifiers: (from_id, to_id, route_id) -> delay_seconds
-        self.dynamic_delays: Dict[Tuple[str, str, str], int] = {}
+        # Immutable snapshot map replaced atomically under _delays_lock so concurrent
+        # routing requests never observe partially updated live delays.
+        self._delays_lock = threading.RLock()
+        self.dynamic_delays: Mapping[Tuple[str, str, str], int] = MappingProxyType({})
         self.load_data()
 
     def load_data(self):
@@ -111,11 +115,26 @@ class TransitNetwork:
 
         return filtered[:limit]
 
+    def get_dynamic_delays_snapshot(self) -> Mapping[Tuple[str, str, str], int]:
+        with self._delays_lock:
+            return self.dynamic_delays
+
+    def replace_dynamic_delays(self, delays: Mapping[Tuple[str, str, str], int]) -> None:
+        normalized = {k: max(0, int(v)) for k, v in delays.items() if int(v) > 0}
+        snapshot = MappingProxyType(normalized)
+        with self._delays_lock:
+            self.dynamic_delays = snapshot
+
     def set_dynamic_delay(self, from_stop_id: str, to_stop_id: str, route_id: str, delay_sec: int):
-        self.dynamic_delays[(from_stop_id, to_stop_id, route_id)] = max(0, delay_sec)
+        with self._delays_lock:
+            updated = dict(self.dynamic_delays)
+            updated[(from_stop_id, to_stop_id, route_id)] = max(0, int(delay_sec))
+            self.dynamic_delays = MappingProxyType(updated)
 
     def get_dynamic_delay(self, from_stop_id: str, to_stop_id: str, route_id: str) -> int:
-        return self.dynamic_delays.get((from_stop_id, to_stop_id, route_id), 0)
+        return self.get_dynamic_delays_snapshot().get((from_stop_id, to_stop_id, route_id), 0)
 
     def clear_dynamic_delays(self):
-        self.dynamic_delays.clear()
+        empty: Mapping[Tuple[str, str, str], int] = MappingProxyType({})
+        with self._delays_lock:
+            self.dynamic_delays = empty

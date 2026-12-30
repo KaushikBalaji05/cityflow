@@ -52,9 +52,11 @@ def build_multimodal_graph_from_network(network: TransitNetwork) -> MultimodalGr
                 to_stop["lat"], to_stop["lon"]
             ) * 1.15
 
-            # Calculate base leg fare
+            # Calculate base leg fare.
+            # Metro uses distance-based continuous BMRCL slab fares in Pareto search
+            # (app.routing.fares), so individual metro segment edges carry 0.0 base fare.
             if fare_tier == "metro_standard":
-                leg_fare = 4.5
+                leg_fare = 0.0
             elif fare_tier == "bmtc_vajra":
                 leg_fare = 7.0
             else:

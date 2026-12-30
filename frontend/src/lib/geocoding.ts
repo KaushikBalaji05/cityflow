@@ -47,8 +47,8 @@ export const POPULAR_BENGALURU_LOCATIONS: QuickLocation[] = [
     id: 'popular:indiranagar',
     name: 'Indiranagar Metro Station',
     subtitle: '100 Feet Rd, Indiranagar · Purple Line',
-    lat: 12.9784,
-    lon: 77.6408,
+    lat: 12.978308,
+    lon: 77.638659,
     kind: 'metro',
   },
   {
@@ -69,10 +69,10 @@ export const POPULAR_BENGALURU_LOCATIONS: QuickLocation[] = [
   },
   {
     id: 'popular:whitefield',
-    name: 'Whitefield (Kadugodi) Metro',
-    subtitle: 'Whitefield, Bengaluru · Purple Line',
-    lat: 12.9698,
-    lon: 77.7499,
+    name: 'Whitefield (Kadugodi) Metro Station',
+    subtitle: 'Kadugodi, Whitefield, Bengaluru · Purple Line',
+    lat: 12.99519,
+    lon: 77.757822,
     kind: 'metro',
   },
   {

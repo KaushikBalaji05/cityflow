@@ -48,13 +48,13 @@ const PRESETS = [
     name: 'Murugeshpalya ➔ Whitefield (Direct Bus 335-E)',
     shortLabel: 'Murugeshpalya to Whitefield',
     origin: { lat: 12.9581, lon: 77.6572, name: 'Murugeshpalya, Bengaluru' },
-    dest: { lat: 12.9698, lon: 77.7499, name: 'Whitefield (Kadugodi) Metro' },
+    dest: { lat: 12.99519, lon: 77.757822, name: 'Whitefield (Kadugodi) Metro Station' },
   },
   {
     name: 'Indiranagar ➔ Whitefield (Tech Hub)',
     shortLabel: 'Indiranagar to Whitefield',
-    origin: { lat: 12.9784, lon: 77.6408, name: 'Indiranagar Metro Station' },
-    dest: { lat: 12.9698, lon: 77.7499, name: 'Whitefield (Kadugodi) Metro' },
+    origin: { lat: 12.978308, lon: 77.638659, name: 'Indiranagar Metro Station' },
+    dest: { lat: 12.99519, lon: 77.757822, name: 'Whitefield (Kadugodi) Metro Station' },
   },
   {
     name: 'Majestic KBS ➔ Central Silk Board',

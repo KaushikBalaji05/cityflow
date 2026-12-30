@@ -185,3 +185,329 @@ def test_network_cycle_resilience():
     # N1 -> N2 (300s, loop_r) -> transfer to exit_r (120s penalty) -> N3 (300s) = 720s
     assert frontier[0].time_sec == 720
     assert frontier[0].transfers == 1
+
+
+def test_route_continuation_dominance_r1_r2_regression():
+    """
+    Regression test for route-oblivious dominance bug:
+    - R2 arrives at A at t=99 (1 hop).
+    - R1 arrives at A at t=100 (2 hops: O->X->A).
+    - A->D continues R1 with headway=600s.
+      * Continuing R1 from A: t=200s, transfers=0, fare=20.
+      * Switching R2->R1 at A: t=100+120+wait -> t=700s, transfers=1, fare=20.
+    The router must preserve the R1 label at A and return the optimal R1 continuation.
+    """
+    g = MultimodalGraph()
+    for nid in ("O", "X", "A", "D"):
+        g.add_node(GraphNode(node_id=nid, name=nid, lat=12.97, lon=77.59, mode="bus"))
+
+    g.add_edge(GraphEdge("r2_OA", "O", "A", EdgeType.TRANSIT, "bus", 1000, 99, 10.0, route_id="R2", headway_sec=0))
+    g.add_edge(GraphEdge("r1_OX", "O", "X", EdgeType.TRANSIT, "bus", 500, 50, 5.0, route_id="R1", headway_sec=0))
+    g.add_edge(GraphEdge("r1_XA", "X", "A", EdgeType.TRANSIT, "bus", 500, 50, 5.0, route_id="R1", headway_sec=0))
+    g.add_edge(GraphEdge("r1_AD", "A", "D", EdgeType.TRANSIT, "bus", 1000, 100, 10.0, route_id="R1", headway_sec=600))
+
+    router = ParetoDijkstraRouter(g, transfer_penalty_sec=120)
+    frontier = router.search("O", "D", departure_time_sec=0, allowed_modes={"bus", "walk"})
+
+    assert len(frontier) == 1
+    best = frontier[0]
+    assert [edge.route_id for edge, _ in best.path] == ["R1", "R1", "R1"]
+    assert best.time_sec == 200
+    assert best.transfers == 0
+    assert best.fare_inr == 20.0
+
+
+def test_equivalent_states_same_route_are_pruned():
+    """
+    Two paths arriving at the same node on the exact same route with identical
+    (time, fare, transfers, walk_dist) must be pruned so only one is expanded.
+    """
+    g = MultimodalGraph()
+    for nid in ("O", "M1", "M2", "A", "D"):
+        g.add_node(GraphNode(node_id=nid, name=nid, lat=12.97, lon=77.59, mode="bus"))
+
+    # Two identical-cost R1 paths O -> M1 -> A and O -> M2 -> A
+    g.add_edge(GraphEdge("e1", "O", "M1", EdgeType.TRANSIT, "bus", 500, 50, 5.0, route_id="R1", headway_sec=0))
+    g.add_edge(GraphEdge("e2", "M1", "A", EdgeType.TRANSIT, "bus", 500, 50, 5.0, route_id="R1", headway_sec=0))
+    g.add_edge(GraphEdge("e3", "O", "M2", EdgeType.TRANSIT, "bus", 500, 50, 5.0, route_id="R1", headway_sec=0))
+    g.add_edge(GraphEdge("e4", "M2", "A", EdgeType.TRANSIT, "bus", 500, 50, 5.0, route_id="R1", headway_sec=0))
+    g.add_edge(GraphEdge("e5", "A", "D", EdgeType.TRANSIT, "bus", 500, 50, 5.0, route_id="R1", headway_sec=0))
+
+    router = ParetoDijkstraRouter(g, transfer_penalty_sec=120)
+    frontier = router.search("O", "D", departure_time_sec=0, allowed_modes={"bus", "walk"})
+    assert len(frontier) == 1
+    assert frontier[0].time_sec == 150
+    # O (1) + M1 (1) + M2 (1) + A (1, NOT 2) = 4 expansions
+    assert router.last_search_stats["expanded"] == 4
+
+
+def test_stale_priority_queue_entries_are_skipped():
+    """
+    When a slower label at node A (pushed earlier via a 1-hop path) is evicted by a
+    strictly dominating faster label on the same route (arriving via 2 hops), the
+    evicted label must be skipped from the PQ and never expanded.
+    """
+    g = MultimodalGraph()
+    for nid in ("O", "X", "A", "D"):
+        g.add_node(GraphNode(node_id=nid, name=nid, lat=12.97, lon=77.59, mode="bus"))
+
+    # Use non-admissible order? Wait: A is reached first by the slower 1-hop label at t=100?
+    # Use a slightly cheaper/better-timed label pushed after a worse label with same priority tie-break,
+    # specifically: slower walk+bus (t=200, fare=20) arrives before faster label (t=100, fare=10)
+    # cannot happen with positive time ordering unless fare/transfer/walk dominates later:
+    # * Label 1 (at A): t=100, fare=20, transfers=0, walk=0 (pushed first, popped first? No,
+    #   add a second path with equal time=100, fare=10 -> dominates Label 1 while Label 1 is STILL in PQ!).
+    g.add_edge(GraphEdge("slow_fare", "O", "A", EdgeType.TRANSIT, "bus", 1000, 100, 20.0, route_id="R1", headway_sec=0))
+    g.add_edge(GraphEdge("fast_x", "O", "X", EdgeType.TRANSIT, "bus", 500, 40, 5.0, route_id="R1", headway_sec=0))
+    g.add_edge(GraphEdge("fast_xa", "X", "A", EdgeType.TRANSIT, "bus", 500, 60, 5.0, route_id="R1", headway_sec=0))
+    g.add_edge(GraphEdge("tail", "A", "D", EdgeType.TRANSIT, "bus", 1000, 50, 5.0, route_id="R1", headway_sec=0))
+
+    # Track how many times A's outgoing edge list is requested during search.
+    expand_calls = {"A": 0}
+    orig_get_edges = g.get_edges
+
+    def counting_get_edges(node_id):
+        if node_id == "A":
+            expand_calls["A"] += 1
+        return orig_get_edges(node_id)
+
+    g.get_edges = counting_get_edges  # type: ignore[method-assign]
+
+    router = ParetoDijkstraRouter(g, transfer_penalty_sec=120)
+    frontier = router.search("O", "D", departure_time_sec=0, allowed_modes={"bus", "walk"})
+
+    assert len(frontier) == 1
+    assert frontier[0].time_sec == 150
+    assert frontier[0].fare_inr == 15.0
+    assert expand_calls["A"] == 1
+    assert router.last_search_stats["stale_skipped"] >= 1
+
+
+def test_frontier_truncation_preserves_diversity_and_is_deterministic():
+    """
+    When non-dominated candidates exceed max_labels, _add_to_frontier must retain
+    the extreme optimum for every objective (time, fare, transfers, walk distance)
+    and produce identical results regardless of insertion order.
+    """
+    def make_state(name, t, fare, tr, walk):
+        edge = GraphEdge(name, "O", "D", EdgeType.TRANSIT, "bus", 100.0, t, fare, route_id=name)
+        return SearchState("D", t, fare, tr, walk, "bus", [(edge, 0)])
+
+    candidates = [
+        # Cluster of fast routes that would crowd out other objectives under time-only sorting
+        make_state("fast_0", 100, 90.0, 3, 2000.0),
+        make_state("fast_1", 101, 88.0, 3, 1950.0),
+        make_state("fast_2", 102, 86.0, 3, 1900.0),
+        make_state("fast_3", 103, 84.0, 3, 1850.0),
+        make_state("fast_4", 104, 82.0, 3, 1800.0),
+        # Distinct objective extremes
+        make_state("cheap", 600, 5.0, 2, 1200.0),
+        make_state("direct", 550, 50.0, 0, 1100.0),
+        make_state("low_walk", 580, 60.0, 2, 10.0),
+        # Mid-frontier trade-off
+        make_state("balanced", 300, 35.0, 1, 600.0),
+    ]
+
+    frontier_fwd = list(candidates[:-1])
+    ParetoDijkstraRouter._add_to_frontier(candidates[-1], frontier_fwd, max_labels=5)
+    assert len(frontier_fwd) == 5
+
+    ids_fwd = {s.path[0][0].edge_id for s in frontier_fwd}
+    assert "fast_0" in ids_fwd
+    assert "cheap" in ids_fwd
+    assert "direct" in ids_fwd
+    assert "low_walk" in ids_fwd
+
+    # Reverse input order must select the exact same frontier in identical order
+    rev = list(reversed(candidates))
+    frontier_rev = list(rev[:-1])
+    ParetoDijkstraRouter._add_to_frontier(rev[-1], frontier_rev, max_labels=5)
+    assert [s.path[0][0].edge_id for s in frontier_fwd] == [s.path[0][0].edge_id for s in frontier_rev]
+
+
+def test_frozen_multimodal_graph_prevents_mutation():
+    g = MultimodalGraph()
+    g.add_node(GraphNode("A", "A", 12.97, 77.59, "bus"))
+    g.add_node(GraphNode("B", "B", 12.98, 77.60, "bus"))
+    g.add_edge(GraphEdge("e1", "A", "B", EdgeType.TRANSIT, "bus", 1000, 120, 10.0, route_id="R1"))
+    g.freeze()
+
+    assert g.is_frozen
+    with pytest.raises(RuntimeError):
+        g.add_node(GraphNode("C", "C", 12.99, 77.61, "bus"))
+    with pytest.raises(RuntimeError):
+        g.add_edge(GraphEdge("e2", "A", "B", EdgeType.TRANSIT, "bus", 500, 60, 5.0, route_id="R2"))
+    with pytest.raises(RuntimeError):
+        g.set_dynamic_delay("A", "B", "R1", 300)
+    with pytest.raises(RuntimeError):
+        g.clear_dynamic_delays()
+    with pytest.raises(TypeError):
+        g.nodes["C"] = GraphNode("C", "C", 12.99, 77.61, "bus")  # type: ignore[index]
+    assert isinstance(g.get_edges("A"), tuple)
+
+
+def test_deep_graph_immutability():
+    """
+    Frozen graphs must prevent mutation not only of containers, but also of node/edge
+    attributes, nested metadata dicts/lists, polylines, and intermediate_stops.
+    """
+    from dataclasses import FrozenInstanceError
+
+    g = MultimodalGraph()
+    node = GraphNode("A", "Stop A", 12.97, 77.59, "bus")
+    node_b = GraphNode("B", "Stop B", 12.98, 77.60, "bus")
+    edge = GraphEdge(
+        "e1",
+        "A",
+        "B",
+        EdgeType.TRANSIT,
+        "bus",
+        1000.0,
+        120,
+        10.0,
+        route_id="R1",
+        intermediate_stops=["Mid1", "Mid2"],  # type: ignore[arg-type]
+        polyline=[[77.59, 12.97], [77.60, 12.98]],  # type: ignore[arg-type]
+        metadata={"nested": {"flag": True}, "tags": ["express"]},
+    )
+    g.add_node(node)
+    g.add_node(node_b)
+    g.add_edge(edge)
+    g.freeze()
+
+    frozen_node = g.nodes["A"]
+    frozen_edge = g.get_edges("A")[0]
+
+    with pytest.raises(FrozenInstanceError):
+        frozen_node.lat = 0.0  # type: ignore[misc]
+    with pytest.raises(FrozenInstanceError):
+        frozen_edge.base_duration_sec = 0  # type: ignore[misc]
+    with pytest.raises(TypeError):
+        frozen_edge.metadata["x"] = 1  # type: ignore[index]
+    with pytest.raises(TypeError):
+        frozen_edge.metadata["nested"]["flag"] = False  # type: ignore[index]
+    assert isinstance(frozen_edge.metadata["tags"], tuple)
+    assert isinstance(frozen_edge.polyline, tuple)
+    assert all(isinstance(pt, tuple) for pt in frozen_edge.polyline)
+    assert isinstance(frozen_edge.intermediate_stops, tuple)
+
+
+def test_different_route_contexts_coexist_at_same_node():
+    """
+    A walk/transfer state (context=None) and a transit state (context=('bus','R1'))
+    must coexist at node A without pruning each other, and identical route_id strings
+    on different modes ('bus' vs 'metro') must remain distinct contexts.
+    """
+    g = MultimodalGraph()
+    for nid in ("O", "A", "D"):
+        g.add_node(GraphNode(nid, nid, 12.97, 77.59, "bus"))
+
+    # Walk arrives at A at t=99 (context=None -> pays 0 transfer penalty to switch to R2)
+    g.add_edge(GraphEdge("walk_OA", "O", "A", EdgeType.WALK, "walk", 100.0, 99, 0.0))
+    # Bus 'shared' arrives at A at t=100 (context=('bus','shared'))
+    g.add_edge(GraphEdge("bus_OA", "O", "A", EdgeType.TRANSIT, "bus", 100.0, 100, 10.0, route_id="shared", headway_sec=0))
+    # Outgoing metro 'shared' (same route_id string, DIFFERENT mode -> MUST incur transfer penalty!)
+    g.add_edge(GraphEdge("metro_AD", "A", "D", EdgeType.TRANSIT, "metro", 100.0, 50, 15.0, route_id="shared", headway_sec=0))
+
+    router = ParetoDijkstraRouter(g, transfer_penalty_sec=120)
+    frontier = router.search("O", "D", departure_time_sec=0, allowed_modes={"bus", "metro", "walk"})
+    # Both states coexist at A and remain non-dominated at D (walk_OA has less time/fare/transfers;
+    # bus_OA has 0m walking). Critically, bus->metro with same route_id='shared' MUST incur the
+    # 120s transfer penalty and 1 transfer.
+    outcomes = {tuple(e.edge_id for e, _ in s.path): (s.time_sec, s.fare_inr, s.transfers, s.walk_dist_m) for s in frontier}
+    assert outcomes == {
+        ("walk_OA", "metro_AD"): (149, 10.0, 0, 100.0),
+        ("bus_OA", "metro_AD"): (270, 20.0, 1, 0.0),
+    }
+
+
+def test_missing_route_ids_not_treated_as_same_vehicle():
+    """
+    Two consecutive TRANSIT edges with route_id=None on the same mode must NOT be
+    treated as the same vehicle: transfer penalty, transfer count, and headway wait apply.
+    """
+    g = MultimodalGraph()
+    for nid in ("O", "A", "D"):
+        g.add_node(GraphNode(nid, nid, 12.97, 77.59, "bus"))
+
+    g.add_edge(GraphEdge("t1", "O", "A", EdgeType.TRANSIT, "bus", 500.0, 100, 10.0, route_id=None, headway_sec=0))
+    g.add_edge(GraphEdge("t2", "A", "D", EdgeType.TRANSIT, "bus", 500.0, 100, 10.0, route_id=None, headway_sec=600))
+
+    router = ParetoDijkstraRouter(g, transfer_penalty_sec=120)
+    frontier = router.search("O", "D", departure_time_sec=0, allowed_modes={"bus", "walk"})
+    assert len(frontier) == 1
+    # t1 (100s) + transfer_penalty (120s) + wait at t=220 mod 600 (380s) + t2 (100s) = 700s, 1 transfer
+    assert frontier[0].time_sec == 700
+    assert frontier[0].transfers == 1
+    assert router._route_context(frontier[0]) is None
+
+
+def test_destination_frontier_correctness_without_eager_pruning():
+    """
+    Removing eager destination-frontier checks during edge push must preserve the
+    exact non-dominated Pareto frontier at the destination.
+    """
+    g = MultimodalGraph()
+    for nid in ("O", "M", "D"):
+        g.add_node(GraphNode(nid, nid, 12.97, 77.59, "bus"))
+
+    # Four competing paths with distinct Pareto trade-offs plus one strictly dominated path
+    g.add_edge(GraphEdge("fast_expensive", "O", "D", EdgeType.TRANSIT, "bus", 1000, 100, 50.0, route_id="R1"))
+    g.add_edge(GraphEdge("mid", "O", "D", EdgeType.TRANSIT, "bus", 1000, 200, 25.0, route_id="R2"))
+    g.add_edge(GraphEdge("cheap_slow", "O", "D", EdgeType.TRANSIT, "bus", 1000, 400, 5.0, route_id="R3"))
+    g.add_edge(GraphEdge("walk_free", "O", "D", EdgeType.WALK, "walk", 1000.0, 800, 0.0))
+    # Dominated by 'mid' (slower, pricier, extra transfer)
+    g.add_edge(GraphEdge("dom_1", "O", "M", EdgeType.TRANSIT, "bus", 500, 120, 15.0, route_id="R4"))
+    g.add_edge(GraphEdge("dom_2", "M", "D", EdgeType.TRANSIT, "bus", 500, 120, 15.0, route_id="R5"))
+
+    router = ParetoDijkstraRouter(g, transfer_penalty_sec=120)
+    frontier = router.search("O", "D", departure_time_sec=0, allowed_modes={"bus", "walk"})
+
+    outcomes = sorted((s.time_sec, s.fare_inr, s.transfers, s.walk_dist_m) for s in frontier)
+    assert outcomes == [
+        (100, 50.0, 0, 0.0),
+        (200, 25.0, 0, 0.0),
+        (400, 5.0, 0, 0.0),
+        (800, 0.0, 0, 1000.0),
+    ]
+
+
+def test_heuristic_cache_memoizes_per_node_per_search(monkeypatch):
+    """
+    _heuristic_time must be computed at most once per unique (node_id, destination_id)
+    within a single search invocation and remain strictly local to that search.
+    """
+    import app.routing.pareto_router as pr_mod
+
+    g = MultimodalGraph()
+    for i, nid in enumerate(("O", "A", "B", "D")):
+        g.add_node(GraphNode(nid, nid, 12.97 + i * 0.01, 77.59, "bus"))
+
+    # Multiple distinct edges/routes arriving at B (would trigger repeated heuristic calls without caching)
+    g.add_edge(GraphEdge("r1_OA", "O", "A", EdgeType.TRANSIT, "bus", 500, 50, 5.0, route_id="R1"))
+    g.add_edge(GraphEdge("r1_AB", "A", "B", EdgeType.TRANSIT, "bus", 500, 50, 5.0, route_id="R1"))
+    g.add_edge(GraphEdge("r2_OB", "O", "B", EdgeType.TRANSIT, "bus", 1000, 120, 2.0, route_id="R2"))
+    g.add_edge(GraphEdge("r3_OB", "O", "B", EdgeType.TRANSIT, "bus", 1000, 110, 3.0, route_id="R3"))
+    g.add_edge(GraphEdge("r1_BD", "B", "D", EdgeType.TRANSIT, "bus", 500, 50, 5.0, route_id="R1"))
+
+    calls = {"count": 0}
+    real_hav = pr_mod.haversine_distance_meters
+
+    def counting_hav(*args, **kwargs):
+        calls["count"] += 1
+        return real_hav(*args, **kwargs)
+
+    monkeypatch.setattr(pr_mod, "haversine_distance_meters", counting_hav)
+
+    router = ParetoDijkstraRouter(g, transfer_penalty_sec=120)
+    f1 = router.search("O", "D", departure_time_sec=0, allowed_modes={"bus", "walk"})
+    first_calls = calls["count"]
+    assert first_calls == router.last_search_stats["heuristic_calls"]
+    assert first_calls <= len(g.nodes)  # At most 1 calculation per unique node
+
+    # A second search must use a fresh local cache (no shared mutable cache on router)
+    f2 = router.search("O", "D", departure_time_sec=0, allowed_modes={"bus", "walk"})
+    assert calls["count"] == 2 * first_calls
+    assert [(s.time_sec, s.fare_inr, s.transfers) for s in f1] == [
+        (s.time_sec, s.fare_inr, s.transfers) for s in f2
+    ]

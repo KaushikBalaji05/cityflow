@@ -147,10 +147,12 @@ class LiveMobilityState:
 
     def apply_to_routing_graph(self, network) -> int:
         """
-        Synchronizes live delays into the TransitNetwork dynamic delay map.
+        Atomically synchronizes live delays into the TransitNetwork dynamic delay map
+        via a single immutable snapshot replacement.
         Returns the number of active delay segments applied.
         """
         with self._lock:
+            new_delays: Dict[Tuple[str, str, str], int] = {}
             applied = 0
             for (route_id, stop_id), delay_ev in self._current_transit_delays.items():
                 if delay_ev.delay_seconds > 0:
@@ -163,8 +165,9 @@ class LiveMobilityState:
                             # Apply delay to incoming segment
                             from_stop = stops[idx - 1] if idx > 0 else stops[0]
                             to_stop = stop_id
-                            network.set_dynamic_delay(from_stop, to_stop, route_id, delay_ev.delay_seconds)
+                            new_delays[(from_stop, to_stop, route_id)] = max(0, int(delay_ev.delay_seconds))
                             applied += 1
+            network.replace_dynamic_delays(new_delays)
             return applied
 
     def reset_state(self, network=None) -> None:

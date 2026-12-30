@@ -42,7 +42,7 @@ def test_arbitrary_coordinates_use_injected_spatial_candidates_and_keep_access_w
         return network.find_nearest_stops(*args, **kwargs)
     response = MultimodalRoutingEngine(network, lookup).plan_journey(PlanRequest(
         origin=Location(lat=12.9581, lon=77.6572, name="Arbitrary origin"),
-        destination=Location(lat=12.9698, lon=77.7499), allowed_modes=["walk", "bus"]))
+        destination=Location(lat=12.995190, lon=77.757822), allowed_modes=["walk", "bus"]))
     assert len(calls) == 2
     journey = next(j for j in response.journeys if "bus" in j.modes_used)
     assert journey.legs[0].to_stop_name == "Murugeshpalya Bus Stop"
@@ -77,18 +77,19 @@ def test_live_postgis_migrations_cache_and_nearest_stop(monkeypatch):
     assert lookup(12.9581, 181.0, 3000, ['bus']) == []
     assert lookup(28.6139, 77.2090, 3000, ['bus']) == []  # New Delhi (out-of-region)
 
-    # Destination nearest-stop lookup
-    dest_results = lookup(12.9698, 77.7499, 3000, ['bus'])
+    # Destination nearest-stop lookup (verified Whitefield / Kadugodi Metro terminal)
+    dest_results = lookup(12.995190, 77.757822, 3000, ['bus'])
     assert len(dest_results) > 0
     assert all(distance <= 3000 for _, distance in dest_results)
 
     request = PlanRequest(origin=Location(lat=12.9581, lon=77.6572),
-                          destination=Location(lat=12.9698, lon=77.7499), allowed_modes=['walk', 'bus'])
+                          destination=Location(lat=12.995190, lon=77.757822), allowed_modes=['walk', 'bus'])
     response = MultimodalRoutingEngine(network, lookup).plan_journey(request)
     journey = next(j for j in response.journeys if 'bus' in j.modes_used)
     assert journey.legs[0].to_stop_name == 'Murugeshpalya Bus Stop'
     assert journey.legs[0].distance_meters == pytest.approx(66.1, abs=2)
-    assert journey.legs[-1].distance_meters == pytest.approx(87.7, abs=2)
+    assert journey.legs[-1].to_stop_id == 'bus_whitefield_ttmc'
+    assert journey.legs[-1].distance_meters == pytest.approx(93.6, abs=2)
     assert (journey.legs[0].from_lat, journey.legs[0].from_lon) == (request.origin.lat, request.origin.lon)
     assert (journey.legs[-1].to_lat, journey.legs[-1].to_lon) == (request.destination.lat, request.destination.lon)
     monkeypatch.setattr(settings, 'WALKING_RADIUS_METERS', 50)

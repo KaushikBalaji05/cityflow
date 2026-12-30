@@ -33,8 +33,8 @@ def test_spatial_bbox_query(test_repo):
 
 
 def test_nearest_stops_spatial_search(test_repo):
-    # Search nearest stops to Indiranagar Metro (12.9784, 77.6408)
-    nearest = test_repo.find_nearest_stops(lat=12.9784, lon=77.6408, limit=3)
+    # Search nearest stops to verified Indiranagar Metro OSM node (12.978308, 77.638659)
+    nearest = test_repo.find_nearest_stops(lat=12.978308, lon=77.638659, limit=3)
     assert len(nearest) >= 1
     closest_stop, dist = nearest[0]
     assert "Indiranagar" in closest_stop["name"]

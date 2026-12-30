@@ -34,7 +34,7 @@ def test_missing_middle_segment_never_bridged():
 
 @pytest.mark.parametrize("fault", ["distant_snap", "reversed_coordinates", "over_radius"])
 def test_unusable_road_path_never_drawn(fault):
-    result = plan((12.9581, 77.6572), (12.9698, 77.7499), ["bus"])
+    result = plan((12.9581, 77.6572), (12.995190, 77.757822), ["bus"])
     leg = result.journeys[0].legs[0]
     points = [[leg.from_lon, leg.from_lat], [leg.to_lon, leg.to_lat]]
     length = leg.distance_meters
@@ -59,7 +59,7 @@ def test_unusable_road_path_never_drawn(fault):
     ("metro_majestic", "metro_mg_road", ["metro"], "metro"),
     ("metro_jayanagar", "bus_murugeshpalya", ["metro", "bus"], "mixed"),
     ("metro_jayanagar", "bus_murugeshpalya", ["metro", "bus"], "transfers"),
-    ((12.9581, 77.6572), (12.9698, 77.7499), ["bus"], "partial"),
+    ((12.9581, 77.6572), (12.995190, 77.757822), ["bus"], "partial"),
 ])
 def test_regional_network(a, b, modes, case):
     result = plan(a, b, modes)
@@ -85,5 +85,5 @@ def test_regional_network(a, b, modes, case):
     else:
         direct = next(j for j in result.journeys if j.legs[0].to_stop_id == "bus_murugeshpalya"
                       and j.legs[-1].from_stop_id == "bus_whitefield_ttmc" and j.total_transfers == 0)
-        assert (direct.legs[0].distance_meters, direct.legs[-1].distance_meters) == pytest.approx((66.1, 87.7), abs=.2)
+        assert (direct.legs[0].distance_meters, direct.legs[-1].distance_meters) == pytest.approx((66.1, 93.6), abs=.2)
         assert any(l.geometry_status == "partial" and l.geometry_parts and not l.polyline for l in direct.legs)

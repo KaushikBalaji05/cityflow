@@ -2,7 +2,7 @@
   "metadata": {
     "city": "Bengaluru",
     "country": "India",
-    "version": "1.0.0",
+    "version": "2.0.0",
     "sources": [
       {
         "name": "BMRCL Namma Metro",
@@ -31,7 +31,213 @@
       "bmtc_vajra_base_fare_inr": 20.0,
       "driving_base_fare_inr": 30.0,
       "driving_per_km_inr": 18.0
-    }
+    },
+    "canonical_source": "data/bengaluru/network.json",
+    "travel_time_methodology": {
+      "metro": "Estimated from inter-station Haversine distance * 1.12 track factor / 11.11 m/s (~40 km/h) + 35s dwell/accel/decel (min 75s). Not official BMRCL timetable.",
+      "bus": "Existing heuristic estimates retained from Stage 1/enrich_network.py where verified BMTC GTFS timetables are unavailable.",
+      "transfers": "Estimated pedestrian distance: ceil(haversine * 1.15 / 5) * 5 m (min 40 m) at 1.2 m/s when GraphHopper footpath geometry is not embedded."
+    },
+    "coordinate_corrections": [
+      {
+        "stop_id": "metro_whitefield",
+        "previous": {
+          "lat": 12.9698,
+          "lon": 77.7499,
+          "name": "Whitefield (Kadugodi) Metro Station"
+        },
+        "updated": {
+          "lat": 12.99519,
+          "lon": 77.757822,
+          "name": "Whitefield (Kadugodi) Metro Station"
+        },
+        "source": "osm:node/10761647017",
+        "confidence": "high",
+        "note": "Was placed at Whitefield Indian Railways station (12.9698, 77.7499), ~2.95 km SW of Purple Line terminus."
+      },
+      {
+        "stop_id": "bus_whitefield_ttmc",
+        "previous": {
+          "lat": 12.9695,
+          "lon": 77.7505,
+          "name": "Whitefield TTMC Bus Station"
+        },
+        "updated": {
+          "lat": 12.995714,
+          "lon": 77.758301,
+          "name": "Kadugodi Bus Station (Whitefield Metro)"
+        },
+        "source": "osm:node/6645712419",
+        "confidence": "high",
+        "note": "Moved to Kadugodi Bus Station adjacent to Whitefield (Kadugodi) Metro; stop ID retained for compatibility."
+      },
+      {
+        "stop_id": "metro_hopefarm",
+        "previous": {
+          "lat": 12.984,
+          "lon": 77.7516,
+          "name": "Hopefarm Channasandra Metro"
+        },
+        "updated": {
+          "lat": 12.987207,
+          "lon": 77.753864,
+          "name": "Hopefarm Channasandra Metro"
+        },
+        "source": "osm:node/10761647019",
+        "confidence": "high",
+        "note": "Was identical to bus_hopefarm (0.0m apart) at Hope Farm bus stop."
+      },
+      {
+        "stop_id": "metro_silk_institute",
+        "previous": {
+          "lat": 12.8625,
+          "lon": 77.5458,
+          "name": "Silk Institute Metro Station"
+        },
+        "updated": {
+          "lat": 12.861666,
+          "lon": 77.529953,
+          "name": "Silk Institute Metro Station"
+        },
+        "source": "osm:node/5760198458",
+        "confidence": "high",
+        "note": "Was displaced ~1.72 km east of actual Green Line southern terminus."
+      },
+      {
+        "stop_id": "metro_rajajinagar",
+        "previous": {
+          "lat": 12.9986,
+          "lon": 77.5557,
+          "name": "Rajajinagar Metro Station"
+        },
+        "updated": {
+          "lat": 13.000536,
+          "lon": 77.5497,
+          "name": "Rajajinagar Metro Station"
+        },
+        "source": "osm:node/1565099120",
+        "confidence": "high",
+        "note": "Was placed ~686 m SE near Mahakavi Kuvempu Road station."
+      },
+      {
+        "stop_id": "metro_kr_puram",
+        "previous": {
+          "lat": 12.9982,
+          "lon": 77.675,
+          "name": "KR Puram Metro Station"
+        },
+        "updated": {
+          "lat": 12.999884,
+          "lon": 77.677842,
+          "name": "KR Puram Metro Station"
+        },
+        "source": "osm:node/4548694631",
+        "confidence": "high",
+        "note": "Was displaced ~360 m SW of Krishnarajapura Metro station."
+      },
+      {
+        "stop_id": "metro_halasuru",
+        "previous": {
+          "lat": 12.974,
+          "lon": 77.6256,
+          "name": "Halasuru Metro Station"
+        },
+        "updated": {
+          "lat": 12.976491,
+          "lon": 77.626705,
+          "name": "Halasuru Metro Station"
+        },
+        "source": "osm:node/431524247",
+        "confidence": "high",
+        "note": "Was displaced ~302 m SW of Halasuru Metro station."
+      },
+      {
+        "stop_id": "metro_indiranagar",
+        "previous": {
+          "lat": 12.9784,
+          "lon": 77.6408,
+          "name": "Indiranagar Metro Station"
+        },
+        "updated": {
+          "lat": 12.978308,
+          "lon": 77.638659,
+          "name": "Indiranagar Metro Station"
+        },
+        "source": "osm:node/850782880",
+        "confidence": "high",
+        "note": "Was displaced ~232 m east of Indiranagar Metro station."
+      },
+      {
+        "stop_id": "metro_vijayanagar",
+        "previous": {
+          "lat": 12.9696,
+          "lon": 77.5376,
+          "name": "Vijayanagar Metro Station"
+        },
+        "updated": {
+          "lat": 12.970939,
+          "lon": 77.537429,
+          "name": "Vijayanagar Metro Station"
+        },
+        "source": "osm:node/1565099088",
+        "confidence": "high",
+        "note": "Aligned to OSM Vijayanagara Metro stop and connected to Purple Line (was orphan)."
+      }
+    ],
+    "known_data_gaps": [
+      {
+        "route_ids": [
+          "bmtc_365_southbound",
+          "bmtc_365_northbound"
+        ],
+        "segment": [
+          "bus_corporation",
+          "bus_jayadeva_hospital"
+        ],
+        "gap_type": "missing_intermediate_stops",
+        "approx_distance_m": 5595.7,
+        "description": "Route 365 currently contains only 3 stops (Majestic KBS, Corporation Circle, Jayadeva Hospital); real BMTC 365 stops along Bannerghatta Road include Shanthinagar, Wilson Garden, Lakkasandra, NIMHANS/Kidwai, Dairy Circle, Sagar Hospital, and Gurappanapalya, and continues to Bannerghatta National Park. Intermediate stops are omitted pending verified coordinates."
+      },
+      {
+        "route_ids": [
+          "bmtc_500d_southbound",
+          "bmtc_500d_northbound"
+        ],
+        "segment": [
+          "bus_manyata_tech_park",
+          "bus_kalyan_nagar"
+        ],
+        "gap_type": "sparse_stop_spacing",
+        "approx_distance_m": 3881.0,
+        "description": "Intermediate Outer Ring Road stops between Manyata Tech Park and Kalyan Nagar are not yet verified."
+      },
+      {
+        "route_ids": [
+          "bmtc_500d_southbound",
+          "bmtc_500d_northbound"
+        ],
+        "segment": [
+          "bus_kalyan_nagar",
+          "bus_tin_factory"
+        ],
+        "gap_type": "sparse_stop_spacing",
+        "approx_distance_m": 3767.0,
+        "description": "Intermediate Outer Ring Road stops between Kalyan Nagar and Tin Factory (e.g., Kasturi Nagar / Benniganahalli / Ramamurthy Nagar) are not yet verified."
+      },
+      {
+        "route_ids": [
+          "bmtc_335e_eastbound",
+          "bmtc_335e_westbound"
+        ],
+        "segment": [
+          "bus_mayo_hall",
+          "bus_domlur_ttmc"
+        ],
+        "gap_type": "sparse_stop_spacing",
+        "approx_distance_m": 3618.3,
+        "description": "Intermediate Old Airport Road stops between Mayo Hall and Domlur TTMC are not yet verified."
+      }
+    ]
   },
   "stops": [
     {
@@ -39,17 +245,19 @@
       "name": "Whitefield (Kadugodi) Metro Station",
       "mode": "metro",
       "line": "Purple Line",
-      "lat": 12.9698,
-      "lon": 77.7499,
-      "terminal": true
+      "lat": 12.99519,
+      "lon": 77.757822,
+      "terminal": true,
+      "transfer_hub": true
     },
     {
       "id": "metro_hopefarm",
       "name": "Hopefarm Channasandra Metro",
       "mode": "metro",
       "line": "Purple Line",
-      "lat": 12.984,
-      "lon": 77.7516
+      "lat": 12.987207,
+      "lon": 77.753864,
+      "transfer_hub": true
     },
     {
       "id": "metro_itpl",
@@ -57,15 +265,16 @@
       "mode": "metro",
       "line": "Purple Line",
       "lat": 12.9877,
-      "lon": 77.7378
+      "lon": 77.7378,
+      "transfer_hub": true
     },
     {
       "id": "metro_kr_puram",
       "name": "KR Puram Metro Station",
       "mode": "metro",
       "line": "Purple Line",
-      "lat": 12.9982,
-      "lon": 77.675,
+      "lat": 12.999884,
+      "lon": 77.677842,
       "transfer_hub": true
     },
     {
@@ -81,16 +290,17 @@
       "name": "Indiranagar Metro Station",
       "mode": "metro",
       "line": "Purple Line",
-      "lat": 12.9784,
-      "lon": 77.6408
+      "lat": 12.978308,
+      "lon": 77.638659,
+      "transfer_hub": true
     },
     {
       "id": "metro_halasuru",
       "name": "Halasuru Metro Station",
       "mode": "metro",
       "line": "Purple Line",
-      "lat": 12.974,
-      "lon": 77.6256
+      "lat": 12.976491,
+      "lon": 77.626705
     },
     {
       "id": "metro_mg_road",
@@ -98,7 +308,8 @@
       "mode": "metro",
       "line": "Purple Line",
       "lat": 12.9755,
-      "lon": 77.6066
+      "lon": 77.6066,
+      "transfer_hub": true
     },
     {
       "id": "metro_cubbon_park",
@@ -138,8 +349,8 @@
       "name": "Vijayanagar Metro Station",
       "mode": "metro",
       "line": "Purple Line",
-      "lat": 12.9696,
-      "lon": 77.5376
+      "lat": 12.970939,
+      "lon": 77.537429
     },
     {
       "id": "metro_yeshwanthpur",
@@ -162,8 +373,8 @@
       "name": "Rajajinagar Metro Station",
       "mode": "metro",
       "line": "Green Line",
-      "lat": 12.9986,
-      "lon": 77.5557
+      "lat": 13.000536,
+      "lon": 77.5497
     },
     {
       "id": "metro_sampige_road",
@@ -235,8 +446,8 @@
       "name": "Silk Institute Metro Station",
       "mode": "metro",
       "line": "Green Line",
-      "lat": 12.8625,
-      "lon": 77.5458,
+      "lat": 12.861666,
+      "lon": 77.529953,
       "terminal": true
     },
     {
@@ -367,11 +578,12 @@
     },
     {
       "id": "bus_whitefield_ttmc",
-      "name": "Whitefield TTMC Bus Station",
+      "name": "Kadugodi Bus Station (Whitefield Metro)",
       "mode": "bus",
-      "line": "Trunk Bus",
-      "lat": 12.9695,
-      "lon": 77.7505
+      "line": "Whitefield Road Trunk",
+      "lat": 12.995714,
+      "lon": 77.758301,
+      "transfer_hub": true
     },
     {
       "id": "bus_mayo_hall",
@@ -543,6 +755,246 @@
       "lat": 12.928,
       "lon": 77.619,
       "transfer_hub": false
+    },
+    {
+      "id": "metro_hosahalli",
+      "name": "Sri Balagangadharanatha Swamiji (Hosahalli) Metro",
+      "mode": "metro",
+      "line": "Purple Line",
+      "lat": 12.974174,
+      "lon": 77.545619,
+      "transfer_hub": false,
+      "source": "osm:node/1565099143"
+    },
+    {
+      "id": "metro_magadi_road",
+      "name": "Magadi Road Metro Station",
+      "mode": "metro",
+      "line": "Purple Line",
+      "lat": 12.975608,
+      "lon": 77.555356,
+      "transfer_hub": false,
+      "source": "osm:node/1820408689"
+    },
+    {
+      "id": "metro_central_college",
+      "name": "Sir M. Visvesvaraya (Central College) Metro",
+      "mode": "metro",
+      "line": "Purple Line",
+      "lat": 12.974501,
+      "lon": 77.584233,
+      "transfer_hub": false,
+      "source": "osm:node/1087823607"
+    },
+    {
+      "id": "metro_trinity",
+      "name": "Trinity Metro Station",
+      "mode": "metro",
+      "line": "Purple Line",
+      "lat": 12.972995,
+      "lon": 77.617013,
+      "transfer_hub": false,
+      "source": "osm:node/428847118"
+    },
+    {
+      "id": "metro_swami_vivekananda",
+      "name": "Swami Vivekananda Road Metro Station",
+      "mode": "metro",
+      "line": "Purple Line",
+      "lat": 12.985913,
+      "lon": 77.644907,
+      "transfer_hub": false,
+      "source": "osm:node/850782866"
+    },
+    {
+      "id": "metro_benniganahalli",
+      "name": "Benniganahalli Metro Station",
+      "mode": "metro",
+      "line": "Purple Line",
+      "lat": 12.996496,
+      "lon": 77.668479,
+      "transfer_hub": false,
+      "source": "osm:node/4548694596"
+    },
+    {
+      "id": "metro_singayyanapalya",
+      "name": "Singayyanapalya Metro Station",
+      "mode": "metro",
+      "line": "Purple Line",
+      "lat": 12.996697,
+      "lon": 77.692146,
+      "transfer_hub": false,
+      "source": "osm:node/10761647035"
+    },
+    {
+      "id": "metro_garudacharpalya",
+      "name": "Garudacharpalya Metro Station",
+      "mode": "metro",
+      "line": "Purple Line",
+      "lat": 12.993517,
+      "lon": 77.703297,
+      "transfer_hub": false,
+      "source": "osm:node/10761647033"
+    },
+    {
+      "id": "metro_hoodi",
+      "name": "Hoodi Metro Station",
+      "mode": "metro",
+      "line": "Purple Line",
+      "lat": 12.989133,
+      "lon": 77.711845,
+      "transfer_hub": false,
+      "source": "osm:node/2643922981"
+    },
+    {
+      "id": "metro_seetharampalya",
+      "name": "Seetharampalya Metro Station",
+      "mode": "metro",
+      "line": "Purple Line",
+      "lat": 12.98137,
+      "lon": 77.708613,
+      "transfer_hub": false,
+      "source": "osm:node/1576856364"
+    },
+    {
+      "id": "metro_kundalahalli",
+      "name": "Kundalahalli Metro Station",
+      "mode": "metro",
+      "line": "Purple Line",
+      "lat": 12.977629,
+      "lon": 77.715061,
+      "transfer_hub": false,
+      "source": "osm:node/10761647029"
+    },
+    {
+      "id": "metro_nallurhalli",
+      "name": "Nallurhalli Metro Station",
+      "mode": "metro",
+      "line": "Purple Line",
+      "lat": 12.976613,
+      "lon": 77.72435,
+      "transfer_hub": false,
+      "source": "osm:node/10761647027"
+    },
+    {
+      "id": "metro_sathya_sai_hospital",
+      "name": "Sri Sathya Sai Hospital Metro Station",
+      "mode": "metro",
+      "line": "Purple Line",
+      "lat": 12.980735,
+      "lon": 77.727496,
+      "transfer_hub": false,
+      "source": "osm:node/10761647025"
+    },
+    {
+      "id": "metro_kadugodi_tree_park",
+      "name": "Kadugodi Tree Park Metro Station",
+      "mode": "metro",
+      "line": "Purple Line",
+      "lat": 12.985794,
+      "lon": 77.746572,
+      "transfer_hub": false,
+      "source": "osm:node/10761647021"
+    },
+    {
+      "id": "metro_mahalakshmi",
+      "name": "Mahalakshmi Metro Station",
+      "mode": "metro",
+      "line": "Green Line",
+      "lat": 13.008071,
+      "lon": 77.548824,
+      "transfer_hub": false,
+      "source": "osm:node/1565099091"
+    },
+    {
+      "id": "metro_mahakavi_kuvempu_road",
+      "name": "Mahakavi Kuvempu Road Metro Station",
+      "mode": "metro",
+      "line": "Green Line",
+      "lat": 12.998524,
+      "lon": 77.556879,
+      "transfer_hub": false,
+      "source": "osm:node/1565099154"
+    },
+    {
+      "id": "metro_srirampura",
+      "name": "Srirampura Metro Station",
+      "mode": "metro",
+      "line": "Green Line",
+      "lat": 12.996495,
+      "lon": 77.563299,
+      "transfer_hub": false,
+      "source": "osm:node/1565099078"
+    },
+    {
+      "id": "metro_south_end_circle",
+      "name": "South End Circle Metro Station",
+      "mode": "metro",
+      "line": "Green Line",
+      "lat": 12.938262,
+      "lon": 77.580077,
+      "transfer_hub": false,
+      "source": "osm:node/568351345"
+    },
+    {
+      "id": "metro_rv_road",
+      "name": "Rashtreeya Vidyalaya Road Metro Station",
+      "mode": "metro",
+      "line": "Green Line",
+      "lat": 12.920958,
+      "lon": 77.580293,
+      "transfer_hub": false,
+      "source": "osm:node/1565099104"
+    },
+    {
+      "id": "metro_yelachenahalli",
+      "name": "Yelachenahalli Metro Station",
+      "mode": "metro",
+      "line": "Green Line",
+      "lat": 12.896036,
+      "lon": 77.57014,
+      "transfer_hub": false,
+      "source": "osm:node/699576784"
+    },
+    {
+      "id": "metro_konanakunte_cross",
+      "name": "Konanakunte Cross Metro Station",
+      "mode": "metro",
+      "line": "Green Line",
+      "lat": 12.888987,
+      "lon": 77.562657,
+      "transfer_hub": false,
+      "source": "osm:node/7235254980"
+    },
+    {
+      "id": "metro_doddakallasandra",
+      "name": "Doddakallasandra Metro Station",
+      "mode": "metro",
+      "line": "Green Line",
+      "lat": 12.884686,
+      "lon": 77.552751,
+      "transfer_hub": false,
+      "source": "osm:node/7235254982"
+    },
+    {
+      "id": "metro_vajarahalli",
+      "name": "Vajarahalli Metro Station",
+      "mode": "metro",
+      "line": "Green Line",
+      "lat": 12.877539,
+      "lon": 77.544745,
+      "transfer_hub": false,
+      "source": "osm:node/5760198460"
+    },
+    {
+      "id": "metro_thalaghattapura",
+      "name": "Thalaghattapura Metro Station",
+      "mode": "metro",
+      "line": "Green Line",
+      "lat": 12.871424,
+      "lon": 77.538363,
+      "transfer_hub": false,
+      "source": "osm:node/5760198459"
     }
   ],
   "transit_routes": [
@@ -554,31 +1006,61 @@
       "headway_seconds": 300,
       "fare_tier": "metro_standard",
       "stops": [
+        "metro_vijayanagar",
+        "metro_hosahalli",
+        "metro_magadi_road",
         "metro_city_railway",
         "metro_majestic",
+        "metro_central_college",
         "metro_vidhana_soudha",
         "metro_cubbon_park",
         "metro_mg_road",
+        "metro_trinity",
         "metro_halasuru",
         "metro_indiranagar",
+        "metro_swami_vivekananda",
         "metro_baiyappanahalli",
+        "metro_benniganahalli",
         "metro_kr_puram",
+        "metro_singayyanapalya",
+        "metro_garudacharpalya",
+        "metro_hoodi",
+        "metro_seetharampalya",
+        "metro_kundalahalli",
+        "metro_nallurhalli",
+        "metro_sathya_sai_hospital",
         "metro_itpl",
+        "metro_kadugodi_tree_park",
         "metro_hopefarm",
         "metro_whitefield"
       ],
       "segment_travel_times": [
-        120,
-        150,
-        110,
-        130,
-        140,
-        150,
-        180,
-        240,
-        200,
+        132,
+        143,
+        162,
+        107,
         160,
-        150
+        131,
+        102,
+        152,
+        152,
+        148,
+        167,
+        144,
+        134,
+        221,
+        144,
+        195,
+        162,
+        141,
+        129,
+        117,
+        137,
+        93,
+        172,
+        133,
+        116,
+        134
       ]
     },
     {
@@ -591,29 +1073,59 @@
       "stops": [
         "metro_whitefield",
         "metro_hopefarm",
+        "metro_kadugodi_tree_park",
         "metro_itpl",
+        "metro_sathya_sai_hospital",
+        "metro_nallurhalli",
+        "metro_kundalahalli",
+        "metro_seetharampalya",
+        "metro_hoodi",
+        "metro_garudacharpalya",
+        "metro_singayyanapalya",
         "metro_kr_puram",
+        "metro_benniganahalli",
         "metro_baiyappanahalli",
+        "metro_swami_vivekananda",
         "metro_indiranagar",
         "metro_halasuru",
+        "metro_trinity",
         "metro_mg_road",
         "metro_cubbon_park",
         "metro_vidhana_soudha",
+        "metro_central_college",
         "metro_majestic",
-        "metro_city_railway"
+        "metro_city_railway",
+        "metro_magadi_road",
+        "metro_hosahalli",
+        "metro_vijayanagar"
       ],
       "segment_travel_times": [
-        150,
+        134,
+        116,
+        133,
+        172,
+        93,
+        137,
+        117,
+        129,
+        141,
+        162,
+        195,
+        144,
+        221,
+        134,
+        144,
+        167,
+        148,
+        152,
+        152,
+        102,
+        131,
         160,
-        200,
-        240,
-        180,
-        150,
-        140,
-        130,
-        110,
-        150,
-        120
+        107,
+        162,
+        143,
+        132
       ]
     },
     {
@@ -626,31 +1138,51 @@
       "stops": [
         "metro_yeshwanthpur",
         "metro_sandal_soap",
+        "metro_mahalakshmi",
         "metro_rajajinagar",
+        "metro_mahakavi_kuvempu_road",
+        "metro_srirampura",
         "metro_sampige_road",
         "metro_majestic",
         "metro_chickpete",
         "metro_kr_market",
         "metro_national_college",
         "metro_lalbagh",
+        "metro_south_end_circle",
         "metro_jayanagar",
+        "metro_rv_road",
         "metro_banashankari",
         "metro_jp_nagar",
+        "metro_yelachenahalli",
+        "metro_konanakunte_cross",
+        "metro_doddakallasandra",
+        "metro_vajarahalli",
+        "metro_thalaghattapura",
         "metro_silk_institute"
       ],
       "segment_travel_times": [
-        110,
-        140,
-        130,
-        160,
+        141,
+        126,
         120,
-        110,
-        130,
-        120,
-        150,
-        160,
+        117,
+        109,
+        141,
+        207,
         140,
-        320
+        102,
+        149,
+        125,
+        122,
+        123,
+        141,
+        130,
+        127,
+        166,
+        149,
+        153,
+        154,
+        133,
+        178
       ]
     },
     {
@@ -662,32 +1194,52 @@
       "fare_tier": "metro_standard",
       "stops": [
         "metro_silk_institute",
+        "metro_thalaghattapura",
+        "metro_vajarahalli",
+        "metro_doddakallasandra",
+        "metro_konanakunte_cross",
+        "metro_yelachenahalli",
         "metro_jp_nagar",
         "metro_banashankari",
+        "metro_rv_road",
         "metro_jayanagar",
+        "metro_south_end_circle",
         "metro_lalbagh",
         "metro_national_college",
         "metro_kr_market",
         "metro_chickpete",
         "metro_majestic",
         "metro_sampige_road",
+        "metro_srirampura",
+        "metro_mahakavi_kuvempu_road",
         "metro_rajajinagar",
+        "metro_mahalakshmi",
         "metro_sandal_soap",
         "metro_yeshwanthpur"
       ],
       "segment_travel_times": [
-        320,
-        140,
-        160,
-        150,
-        120,
+        178,
+        133,
+        154,
+        153,
+        149,
+        166,
+        127,
         130,
-        110,
-        120,
-        160,
-        130,
+        141,
+        123,
+        122,
+        125,
+        149,
+        102,
         140,
-        110
+        207,
+        141,
+        109,
+        117,
+        120,
+        126,
+        141
       ]
     },
     {
@@ -947,98 +1499,146 @@
     {
       "from_stop": "metro_majestic",
       "to_stop": "bus_majestic_kbs",
-      "distance_meters": 220,
-      "walking_duration_sec": 183
+      "distance_meters": 280.0,
+      "walking_duration_sec": 233,
+      "is_same_station": false,
+      "distance_source": "estimated_from_coordinates",
+      "notes": "Separate underground Metro complex and KBS bus terminal."
     },
     {
       "from_stop": "bus_majestic_kbs",
       "to_stop": "metro_majestic",
-      "distance_meters": 220,
-      "walking_duration_sec": 183
+      "distance_meters": 280.0,
+      "walking_duration_sec": 233,
+      "is_same_station": false,
+      "distance_source": "estimated_from_coordinates",
+      "notes": "Separate underground Metro complex and KBS bus terminal."
     },
     {
       "from_stop": "metro_indiranagar",
       "to_stop": "bus_indiranagar_100ft",
-      "distance_meters": 450,
-      "walking_duration_sec": 375
+      "distance_meters": 605.0,
+      "walking_duration_sec": 504,
+      "is_same_station": false,
+      "distance_source": "estimated_from_coordinates",
+      "notes": "Walk along 100 Feet Road / CMH Road between station and bus stop."
     },
     {
       "from_stop": "bus_indiranagar_100ft",
       "to_stop": "metro_indiranagar",
-      "distance_meters": 450,
-      "walking_duration_sec": 375
+      "distance_meters": 605.0,
+      "walking_duration_sec": 504,
+      "is_same_station": false,
+      "distance_source": "estimated_from_coordinates",
+      "notes": "Walk along 100 Feet Road / CMH Road between station and bus stop."
     },
     {
       "from_stop": "metro_kr_puram",
       "to_stop": "bus_kr_puram_railway",
-      "distance_meters": 180,
-      "walking_duration_sec": 150
+      "distance_meters": 175.0,
+      "walking_duration_sec": 146,
+      "is_same_station": false,
+      "distance_source": "estimated_from_coordinates",
+      "notes": "Elevated Metro station to adjacent railway/bus stop."
     },
     {
       "from_stop": "bus_kr_puram_railway",
       "to_stop": "metro_kr_puram",
-      "distance_meters": 180,
-      "walking_duration_sec": 150
+      "distance_meters": 175.0,
+      "walking_duration_sec": 146,
+      "is_same_station": false,
+      "distance_source": "estimated_from_coordinates",
+      "notes": "Elevated Metro station to adjacent railway/bus stop."
     },
     {
       "from_stop": "metro_banashankari",
       "to_stop": "bus_banashankari_ttmc",
-      "distance_meters": 90,
-      "walking_duration_sec": 75
+      "distance_meters": 55.0,
+      "walking_duration_sec": 46,
+      "is_same_station": false,
+      "distance_source": "estimated_from_coordinates",
+      "notes": "Adjacent Metro station and TTMC bus terminal."
     },
     {
       "from_stop": "bus_banashankari_ttmc",
       "to_stop": "metro_banashankari",
-      "distance_meters": 90,
-      "walking_duration_sec": 75
+      "distance_meters": 55.0,
+      "walking_duration_sec": 46,
+      "is_same_station": false,
+      "distance_source": "estimated_from_coordinates",
+      "notes": "Adjacent Metro station and TTMC bus terminal."
     },
     {
       "from_stop": "metro_whitefield",
       "to_stop": "bus_whitefield_ttmc",
-      "distance_meters": 80,
-      "walking_duration_sec": 67
+      "distance_meters": 90.0,
+      "walking_duration_sec": 75,
+      "is_same_station": false,
+      "distance_source": "estimated_from_coordinates",
+      "notes": "Adjacent Whitefield (Kadugodi) Metro and Kadugodi Bus Station."
     },
     {
       "from_stop": "bus_whitefield_ttmc",
       "to_stop": "metro_whitefield",
-      "distance_meters": 80,
-      "walking_duration_sec": 67
+      "distance_meters": 90.0,
+      "walking_duration_sec": 75,
+      "is_same_station": false,
+      "distance_source": "estimated_from_coordinates",
+      "notes": "Adjacent Whitefield (Kadugodi) Metro and Kadugodi Bus Station."
     },
     {
       "from_stop": "metro_itpl",
       "to_stop": "bus_itpl_main_gate",
-      "distance_meters": 60,
-      "walking_duration_sec": 50
+      "distance_meters": 50.0,
+      "walking_duration_sec": 42,
+      "is_same_station": false,
+      "distance_source": "estimated_from_coordinates",
+      "notes": "Pattandur Agrahara (ITPL) Metro to bus stop on Whitefield Main Road."
     },
     {
       "from_stop": "bus_itpl_main_gate",
       "to_stop": "metro_itpl",
-      "distance_meters": 60,
-      "walking_duration_sec": 50
+      "distance_meters": 50.0,
+      "walking_duration_sec": 42,
+      "is_same_station": false,
+      "distance_source": "estimated_from_coordinates",
+      "notes": "Pattandur Agrahara (ITPL) Metro to bus stop on Whitefield Main Road."
     },
     {
       "from_stop": "metro_hopefarm",
       "to_stop": "bus_hopefarm",
-      "distance_meters": 60,
-      "walking_duration_sec": 50
+      "distance_meters": 500.0,
+      "walking_duration_sec": 417,
+      "is_same_station": false,
+      "distance_source": "estimated_from_coordinates",
+      "notes": "Walk between Hopefarm Channasandra Metro and Hope Farm bus stop."
     },
     {
       "from_stop": "bus_hopefarm",
       "to_stop": "metro_hopefarm",
-      "distance_meters": 60,
-      "walking_duration_sec": 50
+      "distance_meters": 500.0,
+      "walking_duration_sec": 417,
+      "is_same_station": false,
+      "distance_source": "estimated_from_coordinates",
+      "notes": "Walk between Hopefarm Channasandra Metro and Hope Farm bus stop."
     },
     {
       "from_stop": "metro_mg_road",
       "to_stop": "bus_mayo_hall",
-      "distance_meters": 350,
-      "walking_duration_sec": 292
+      "distance_meters": 280.0,
+      "walking_duration_sec": 233,
+      "is_same_station": false,
+      "distance_source": "estimated_from_coordinates",
+      "notes": "Walk between MG Road Metro and Mayo Hall bus stop."
     },
     {
       "from_stop": "bus_mayo_hall",
       "to_stop": "metro_mg_road",
-      "distance_meters": 350,
-      "walking_duration_sec": 292
+      "distance_meters": 280.0,
+      "walking_duration_sec": 233,
+      "is_same_station": false,
+      "distance_source": "estimated_from_coordinates",
+      "notes": "Walk between MG Road Metro and Mayo Hall bus stop."
     }
   ]
 }

@@ -59,10 +59,10 @@ def test_origin_equals_destination():
 
 
 def test_direct_metro_journey_indiranagar_to_whitefield():
-    # From Indiranagar Metro (12.9784, 77.6408) to Whitefield Kadugodi Metro (12.9698, 77.7499)
+    # From Indiranagar Metro (12.978308, 77.638659) to Whitefield Kadugodi Metro (12.995190, 77.757822)
     req = PlanRequest(
-        origin=Location(lat=12.9784, lon=77.6408, name="Indiranagar"),
-        destination=Location(lat=12.9698, lon=77.7499, name="Whitefield"),
+        origin=Location(lat=12.978308, lon=77.638659, name="Indiranagar"),
+        destination=Location(lat=12.995190, lon=77.757822, name="Whitefield"),
         allowed_modes=[TransportMode.WALK, TransportMode.METRO],
         objective=RoutingObjective.FASTEST
     )
@@ -129,7 +129,7 @@ def test_objective_ranking():
 
     req_fastest = PlanRequest(
         origin=Location(lat=12.9756, lon=77.5728, name="Majestic"),
-        destination=Location(lat=12.9698, lon=77.7499, name="Whitefield"),
+        destination=Location(lat=12.995190, lon=77.757822, name="Whitefield"),
         allowed_modes=[TransportMode.WALK, TransportMode.BUS, TransportMode.METRO, TransportMode.DRIVE],
         objective=RoutingObjective.FASTEST
     )
@@ -137,7 +137,7 @@ def test_objective_ranking():
 
     req_cost = PlanRequest(
         origin=Location(lat=12.9756, lon=77.5728, name="Majestic"),
-        destination=Location(lat=12.9698, lon=77.7499, name="Whitefield"),
+        destination=Location(lat=12.995190, lon=77.757822, name="Whitefield"),
         allowed_modes=[TransportMode.WALK, TransportMode.BUS, TransportMode.METRO, TransportMode.DRIVE],
         objective=RoutingObjective.LOWEST_COST
     )
@@ -163,7 +163,7 @@ def test_murugeshpalya_routing_accuracy():
     """
     req = PlanRequest(
         origin=Location(lat=12.9581, lon=77.6572, name="Murugeshpalya, Bengaluru"),
-        destination=Location(lat=12.9698, lon=77.7499, name="Whitefield"),
+        destination=Location(lat=12.995190, lon=77.757822, name="Whitefield"),
         allowed_modes=[TransportMode.WALK, TransportMode.BUS],
         objective=RoutingObjective.FASTEST
     )
@@ -193,11 +193,11 @@ def test_multiple_bengaluru_localities_routing():
     """
     localities = [
         ("Domlur", 12.9610, 77.6387, "Majestic", 12.9772, 77.5713),
-        ("Indiranagar", 12.9784, 77.6408, "Whitefield", 12.9698, 77.7499),
+        ("Indiranagar", 12.978308, 77.638659, "Whitefield", 12.995190, 77.757822),
         ("Marathahalli", 12.9562, 77.7011, "Silk Board", 12.9172, 77.6227),
         ("Silk Board", 12.9172, 77.6227, "Hebbal", 13.0358, 77.5970),
-        ("Majestic", 12.9772, 77.5713, "Whitefield", 12.9698, 77.7499),
-        ("Whitefield", 12.9698, 77.7499, "Indiranagar", 12.9784, 77.6408),
+        ("Majestic", 12.9772, 77.5713, "Whitefield", 12.995190, 77.757822),
+        ("Whitefield", 12.995190, 77.757822, "Indiranagar", 12.978308, 77.638659),
     ]
 
     for orig_name, orig_lat, orig_lon, dest_name, dest_lat, dest_lon in localities:
@@ -263,7 +263,7 @@ def test_engine_reuses_frozen_base_graph_without_mutation(monkeypatch):
 
     req = PlanRequest(
         origin=Location(lat=12.9581, lon=77.6572, name="Murugeshpalya"),
-        destination=Location(lat=12.9698, lon=77.7499, name="Whitefield"),
+        destination=Location(lat=12.995190, lon=77.757822, name="Whitefield"),
         allowed_modes=[TransportMode.WALK, TransportMode.BUS, TransportMode.METRO],
         objective=RoutingObjective.FASTEST,
     )
@@ -369,7 +369,7 @@ def test_concurrent_independent_routing_requests():
     requests = [
         PlanRequest(
             origin=Location(lat=12.9581, lon=77.6572, name="Murugeshpalya"),
-            destination=Location(lat=12.9698, lon=77.7499, name="Whitefield"),
+            destination=Location(lat=12.995190, lon=77.757822, name="Whitefield"),
             allowed_modes=[TransportMode.WALK, TransportMode.BUS, TransportMode.METRO],
             objective=RoutingObjective.FASTEST,
         ),
@@ -386,8 +386,8 @@ def test_concurrent_independent_routing_requests():
             objective=RoutingObjective.FASTEST,
         ),
         PlanRequest(
-            origin=Location(lat=12.9784, lon=77.6408, name="Indiranagar"),
-            destination=Location(lat=12.9698, lon=77.7499, name="Whitefield"),
+            origin=Location(lat=12.978308, lon=77.638659, name="Indiranagar"),
+            destination=Location(lat=12.995190, lon=77.757822, name="Whitefield"),
             allowed_modes=[TransportMode.WALK, TransportMode.METRO],
             objective=RoutingObjective.FASTEST,
         ),
@@ -513,7 +513,7 @@ def test_determinism_across_python_hash_seeds():
         "eng = MultimodalRoutingEngine(TransitNetwork(settings.NETWORK_DATA_PATH)); "
         "req = PlanRequest("
         "origin=Location(lat=12.9581, lon=77.6572, name='Murugeshpalya'), "
-        "destination=Location(lat=12.9698, lon=77.7499, name='Whitefield'), "
+        "destination=Location(lat=12.995190, lon=77.757822, name='Whitefield'), "
         "allowed_modes=[TransportMode.WALK, TransportMode.BUS, TransportMode.METRO], "
         "objective=RoutingObjective.FASTEST); "
         "resp = eng.plan_journey(req); "

@@ -118,12 +118,24 @@ class SpatialDatabaseRepository:
         with self.get_connection() as conn:
             cursor = conn.cursor()
 
+            # Rebuild canonically inside a single transaction so repeat seeding never
+            # creates duplicate R-Tree entries or leaves stale rows behind.
+            cursor.execute("DELETE FROM transfer_edges;")
+            cursor.execute("DELETE FROM transit_segments;")
+            cursor.execute("DELETE FROM transit_routes;")
+            cursor.execute("DELETE FROM idx_stops_spatial;")
+            cursor.execute("DELETE FROM transit_stops;")
+
+            stops_list = data.get("stops", [])
+            stop_map = {stop["id"]: stop for stop in stops_list}
+
             # Insert stops & populate R-Tree
-            for idx, stop in enumerate(data.get("stops", []), start=1):
+            for idx, stop in enumerate(stops_list, start=1):
                 cursor.execute("""
-                    INSERT OR REPLACE INTO transit_stops (id, name, mode, line_name, lat, lon, is_transfer_hub)
-                    VALUES (?, ?, ?, ?, ?, ?, ?);
+                    INSERT INTO transit_stops (rowid, id, name, mode, line_name, lat, lon, is_transfer_hub)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?);
                 """, (
+                    idx,
                     stop["id"],
                     stop["name"],
                     stop["mode"],
@@ -133,10 +145,6 @@ class SpatialDatabaseRepository:
                     1 if stop.get("transfer_hub") else 0
                 ))
 
-                # Update R-Tree index (bounding point)
-                cursor.execute("""
-                    DELETE FROM idx_stops_spatial WHERE rowid = ?;
-                """, (idx,))
                 cursor.execute("""
                     INSERT INTO idx_stops_spatial (rowid, min_lon, max_lon, min_lat, max_lat)
                     VALUES (?, ?, ?, ?, ?);
@@ -144,38 +152,55 @@ class SpatialDatabaseRepository:
 
             # Insert routes
             for route in data.get("transit_routes", []):
+                fare_tier = route["fare_tier"]
+                if fare_tier == "metro_standard":
+                    seg_fare = 4.5
+                elif fare_tier == "bmtc_vajra":
+                    seg_fare = 7.0
+                else:
+                    seg_fare = 2.5
+
                 cursor.execute("""
-                    INSERT OR REPLACE INTO transit_routes (id, short_name, long_name, mode, agency, fare_tier, headway_seconds)
+                    INSERT INTO transit_routes (id, short_name, long_name, mode, agency, fare_tier, headway_seconds)
                     VALUES (?, ?, ?, ?, ?, ?, ?);
                 """, (
                     route["id"],
-                    route.get("short_name", route["id"][:8]),
+                    route.get("short_name", route["id"][:16]),
                     route["name"],
                     route["mode"],
                     route["agency"],
-                    route["fare_tier"],
+                    fare_tier,
                     route["headway_seconds"]
                 ))
 
-                # Insert segments
+                # Insert segments with real Haversine distance from endpoint coordinates
                 stops = route.get("stops", [])
                 seg_times = route.get("segment_travel_times", [])
                 for i in range(len(stops) - 1):
                     from_id = stops[i]
                     to_id = stops[i + 1]
+                    from_stop = stop_map[from_id]
+                    to_stop = stop_map[to_id]
+                    dist_m = round(
+                        haversine_distance_meters(
+                            from_stop["lat"], from_stop["lon"],
+                            to_stop["lat"], to_stop["lon"]
+                        ),
+                        2,
+                    )
                     dur = seg_times[i] if i < len(seg_times) else 180
                     seg_id = f"{route['id']}_{i}_{from_id}_{to_id}"
                     cursor.execute("""
-                        INSERT OR REPLACE INTO transit_segments
+                        INSERT INTO transit_segments
                         (id, route_id, from_stop_id, to_stop_id, stop_sequence, scheduled_travel_time_sec, distance_meters, base_fare)
                         VALUES (?, ?, ?, ?, ?, ?, ?, ?);
-                    """, (seg_id, route["id"], from_id, to_id, i, dur, 1200.0, 10.0))
+                    """, (seg_id, route["id"], from_id, to_id, i, dur, dist_m, seg_fare))
 
             # Insert transfer edges
             for edge in data.get("transfer_edges", []):
                 edge_id = f"trans_{edge['from_stop']}_{edge['to_stop']}"
                 cursor.execute("""
-                    INSERT OR REPLACE INTO transfer_edges
+                    INSERT INTO transfer_edges
                     (id, from_stop_id, to_stop_id, walking_distance_meters, walking_duration_sec, is_same_station)
                     VALUES (?, ?, ?, ?, ?, ?);
                 """, (

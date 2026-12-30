@@ -1,6 +1,7 @@
 import heapq
 import math
 from typing import Any, Dict, List, Optional, Set, Tuple
+from app.routing.fares import calculate_bmrcl_fare, is_internal_metro_transfer
 from app.routing.graph import haversine_distance_meters
 from app.routing.multimodal_graph import (
     MultimodalGraph,
@@ -137,10 +138,11 @@ class ParetoDijkstraRouter:
             if self._is_dominated(current, dest_frontier):
                 continue
 
-            # If reached destination, add to global destination Pareto frontier
+            # If reached destination, add finalized state to global destination Pareto frontier
             if current.node_id == destination_id:
-                if not self._is_dominated_or_equal(current, dest_frontier):
-                    self._add_to_frontier(current, dest_frontier, max_labels=32)
+                final_state = current.finalized()
+                if not self._is_dominated_or_equal(final_state, dest_frontier):
+                    self._add_to_frontier(final_state, dest_frontier, max_labels=32)
                 continue
 
             self.last_search_stats["expanded"] += 1
@@ -200,7 +202,27 @@ class ParetoDijkstraRouter:
 
                 edge_duration = wait_time + edge.base_duration_sec + dyn_delay
                 new_time = current_time + edge_duration
-                new_fare = current.fare_inr + edge.base_fare_inr
+                # Continuous distance-based metro fare accumulation:
+                # - TRANSIT(metro) keeps the active paid metro run open across lines (e.g., Majestic interchange).
+                # - TRANSFER explicitly tagged internal_metro_transfer=True stays inside the paid concourse.
+                # - Exiting metro via WALK, non-internal TRANSFER, or BUS closes the active metro run,
+                #   crystallizing calculate_bmrcl_fare(metro_dist_m) into non_metro_fare_inr.
+                if edge.edge_type == EdgeType.TRANSIT and edge.mode == "metro":
+                    new_non_metro_fare = current.non_metro_fare_inr
+                    new_metro_dist = current.metro_dist_m + edge.distance_meters
+                    new_fare = new_non_metro_fare + calculate_bmrcl_fare(new_metro_dist)
+                elif current.metro_dist_m > 0.0 and is_internal_metro_transfer(edge):
+                    new_non_metro_fare = current.non_metro_fare_inr
+                    new_metro_dist = current.metro_dist_m
+                    new_fare = current.fare_inr
+                else:
+                    closed_metro_fare = (
+                        calculate_bmrcl_fare(current.metro_dist_m) if current.metro_dist_m > 0.0 else 0.0
+                    )
+                    new_non_metro_fare = current.non_metro_fare_inr + closed_metro_fare + edge.base_fare_inr
+                    new_metro_dist = 0.0
+                    new_fare = new_non_metro_fare
+
                 new_walk_dist = current.walk_dist_m + (edge.distance_meters if edge.mode == "walk" else 0.0)
 
                 new_state = SearchState(
@@ -210,7 +232,9 @@ class ParetoDijkstraRouter:
                     transfers=new_transfers,
                     walk_dist_m=new_walk_dist,
                     current_mode=edge.mode,
-                    path=current.path + [(edge, wait_time + transfer_penalty)]
+                    path=current.path + [(edge, wait_time + transfer_penalty)],
+                    non_metro_fare_inr=new_non_metro_fare,
+                    metro_dist_m=new_metro_dist,
                 )
 
                 # Check Pareto dominance/equivalence within the target (node, route_context) bucket.

@@ -81,6 +81,11 @@ class SearchState:
     """
     Multi-objective label state at a node during graph search.
     Vector: (total_time_sec, total_fare_inr, transfer_count, walk_distance_m)
+
+    For distance-based continuous metro fares, non_metro_fare_inr holds all fares
+    outside the currently active paid metro journey (including crystallized fares
+    of completed earlier metro runs), and metro_dist_m holds the cumulative
+    distance of the active continuous metro run.
     """
     node_id: str
     time_sec: int
@@ -89,12 +94,55 @@ class SearchState:
     walk_dist_m: float
     current_mode: str
     path: List[Tuple[GraphEdge, int]] = field(default_factory=list) # (edge, wait_time)
+    non_metro_fare_inr: float = 0.0
+    metro_dist_m: float = 0.0
+
+    def finalized(self) -> "SearchState":
+        """
+        Returns a copy with any active metro run closed (for global destination
+        comparison where only the final actual journey fare matters).
+        """
+        if self.metro_dist_m == 0.0:
+            return self
+        return SearchState(
+            node_id=self.node_id,
+            time_sec=self.time_sec,
+            fare_inr=self.fare_inr,
+            transfers=self.transfers,
+            walk_dist_m=self.walk_dist_m,
+            current_mode=self.current_mode,
+            path=self.path,
+            non_metro_fare_inr=self.fare_inr,
+            metro_dist_m=0.0,
+        )
 
     def dominates(self, other: "SearchState", tolerance: float = 1e-4) -> bool:
         """
         Pareto dominance: Self dominates other iff self is <= other in all criteria
         and strictly < in at least one criterion.
+
+        When either state has an active continuous metro run (metro_dist_m > 0),
+        non_metro_fare_inr and metro_dist_m are compared directly because two states
+        in the same current fare slab can cross into the next slab at different
+        future distances.
         """
+        if self.metro_dist_m > 0.0 or other.metro_dist_m > 0.0:
+            not_worse = (
+                self.time_sec <= other.time_sec and
+                self.non_metro_fare_inr <= other.non_metro_fare_inr + tolerance and
+                self.metro_dist_m <= other.metro_dist_m + tolerance and
+                self.transfers <= other.transfers and
+                self.walk_dist_m <= other.walk_dist_m + tolerance
+            )
+            strictly_better = (
+                self.time_sec < other.time_sec or
+                self.non_metro_fare_inr < other.non_metro_fare_inr - tolerance or
+                self.metro_dist_m < other.metro_dist_m - tolerance or
+                self.transfers < other.transfers or
+                self.walk_dist_m < other.walk_dist_m - tolerance
+            )
+            return not_worse and strictly_better
+
         not_worse = (
             self.time_sec <= other.time_sec and
             self.fare_inr <= other.fare_inr + tolerance and
@@ -111,8 +159,17 @@ class SearchState:
 
     def equivalent_to(self, other: "SearchState", tolerance: float = 1e-4) -> bool:
         """
-        True iff all four objective values are equal within tolerance.
+        True iff all objective values (including active metro distance when in a
+        continuous metro journey) are equal within tolerance.
         """
+        if self.metro_dist_m > 0.0 or other.metro_dist_m > 0.0:
+            return (
+                self.time_sec == other.time_sec and
+                abs(self.non_metro_fare_inr - other.non_metro_fare_inr) <= tolerance and
+                abs(self.metro_dist_m - other.metro_dist_m) <= tolerance and
+                self.transfers == other.transfers and
+                abs(self.walk_dist_m - other.walk_dist_m) <= tolerance
+            )
         return (
             self.time_sec == other.time_sec and
             abs(self.fare_inr - other.fare_inr) <= tolerance and

@@ -416,8 +416,8 @@ def test_different_route_contexts_coexist_at_same_node():
     # 120s transfer penalty and 1 transfer.
     outcomes = {tuple(e.edge_id for e, _ in s.path): (s.time_sec, s.fare_inr, s.transfers, s.walk_dist_m) for s in frontier}
     assert outcomes == {
-        ("walk_OA", "metro_AD"): (149, 15.0, 0, 100.0),
-        ("bus_OA", "metro_AD"): (270, 25.0, 1, 0.0),
+        ("walk_OA", "metro_AD"): (149, 10.0, 0, 100.0),
+        ("bus_OA", "metro_AD"): (270, 20.0, 1, 0.0),
     }
 
 

@@ -3,6 +3,7 @@ import uuid
 from typing import List, Optional, Tuple, Dict, Any, Set
 
 from app.core.config import settings
+from app.routing.fares import calculate_bmrcl_fare, is_internal_metro_transfer
 from app.routing.graph import TransitNetwork, haversine_distance_meters
 from app.routing.multimodal_graph import (
     MultimodalGraph,
@@ -386,9 +387,27 @@ class MultimodalRoutingEngine:
                     "duration_sec": edge.base_duration_sec,
                     "distance_meters": edge.distance_meters,
                     "fare_inr": edge.base_fare_inr,
+                    "internal_metro_transfer": is_internal_metro_transfer(edge),
                     "waiting_time_sec": wait_and_transfer_sec,
                     "stop_sequence": [edge.from_node, edge.to_node] if edge.edge_type == EdgeType.TRANSIT else []
                 })
+
+        # Assign continuous BMRCL slab fares across consecutive metro legs (preserving
+        # internal metro interchanges as one paid journey and billing separate metro
+        # entries after bus/walk exits independently).
+        metro_run_dist = 0.0
+        metro_run_billed = 0.0
+        for g in grouped_legs:
+            if g["edge_type"] == EdgeType.TRANSIT and g["mode"] == "metro":
+                metro_run_dist += g["distance_meters"]
+                new_total = calculate_bmrcl_fare(metro_run_dist)
+                g["fare_inr"] = new_total - metro_run_billed
+                metro_run_billed = new_total
+            elif metro_run_dist > 0.0 and g["edge_type"] == EdgeType.TRANSFER and g.get("internal_metro_transfer"):
+                g["fare_inr"] = 0.0
+            else:
+                metro_run_dist = 0.0
+                metro_run_billed = 0.0
 
         for idx, g in enumerate(grouped_legs):
             leg_dur = g["duration_sec"]

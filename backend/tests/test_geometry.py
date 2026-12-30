@@ -87,3 +87,40 @@ def test_regional_network(a, b, modes, case):
                       and j.legs[-1].from_stop_id == "bus_whitefield_ttmc" and j.total_transfers == 0)
         assert (direct.legs[0].distance_meters, direct.legs[-1].distance_meters) == pytest.approx((66.1, 93.6), abs=.2)
         assert any(l.geometry_status == "partial" and l.geometry_parts and not l.polyline for l in direct.legs)
+
+
+def test_transit_geometry_catalog_matches_canonical_network():
+    import json
+    import math
+    from pathlib import Path
+    from app.routing.graph import haversine_distance_meters
+
+    catalog_path = Path(__file__).resolve().parents[2] / "data/raw/geometry/transit.json"
+    if not catalog_path.exists():
+        pytest.skip("local transit.json geometry catalog not present")
+
+    catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+    valid_routes = {r["id"]: r["stops"] for r in network.routes.values()}
+    seen_pairs = set()
+
+    for route_id, record in catalog.items():
+        assert route_id in valid_routes, f"Unknown route in geometry catalog: {route_id}"
+        assert isinstance(record.get("source"), str) and record["source"].startswith("https://www.openstreetmap.org/relation/")
+        stops_seq = valid_routes[route_id]
+        adjacent = {f"{a}/{b}": (a, b) for a, b in zip(stops_seq, stops_seq[1:])}
+
+        for pair_key, coords in record.get("segments", {}).items():
+            assert (route_id, pair_key) not in seen_pairs, f"Duplicate pair {route_id}:{pair_key}"
+            seen_pairs.add((route_id, pair_key))
+            assert pair_key in adjacent, f"Stale non-adjacent segment in catalog: {route_id}:{pair_key}"
+            assert isinstance(coords, list) and len(coords) >= 2 and coords[0] != coords[-1]
+            for lon, lat in coords:
+                assert math.isfinite(lon) and math.isfinite(lat)
+                assert 77.0 < lon < 78.0 and 12.0 < lat < 14.0
+
+            a_id, b_id = adjacent[pair_key]
+            sa, sb = network.stops[a_id], network.stops[b_id]
+            start_err = haversine_distance_meters(sa["lat"], sa["lon"], coords[0][1], coords[0][0])
+            end_err = haversine_distance_meters(sb["lat"], sb["lon"], coords[-1][1], coords[-1][0])
+            assert start_err <= 260.0, f"Geometry start far from {a_id} on {route_id}: {start_err:.1f}m"
+            assert end_err <= 260.0, f"Geometry end far from {b_id} on {route_id}: {end_err:.1f}m"

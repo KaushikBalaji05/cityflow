@@ -124,3 +124,15 @@ def test_transit_geometry_catalog_matches_canonical_network():
             end_err = haversine_distance_meters(sb["lat"], sb["lon"], coords[-1][1], coords[-1][0])
             assert start_err <= 260.0, f"Geometry start far from {a_id} on {route_id}: {start_err:.1f}m"
             assert end_err <= 260.0, f"Geometry end far from {b_id} on {route_id}: {end_err:.1f}m"
+
+    # Assert expected Milestone 2 coverage and honest gaps
+    assert len(catalog["metro_purple_eastbound"]["segments"]) == 36
+    assert len(catalog["metro_purple_westbound"]["segments"]) == 36
+    assert len(catalog["metro_green_southbound"]["segments"]) == 30
+    assert "metro_rv_road/metro_banashankari" not in catalog["metro_green_southbound"]["segments"]
+    assert len(catalog["metro_green_northbound"]["segments"]) == 31
+    assert len(catalog["metro_yellow_southbound"]["segments"]) == 15
+    assert len(catalog["metro_yellow_northbound"]["segments"]) == 14
+    assert "metro_ragigudda/metro_rv_road" not in catalog["metro_yellow_northbound"]["segments"]
+    assert len(catalog["metro_pink_northbound"]["segments"]) == 5
+    assert len(catalog["metro_pink_southbound"]["segments"]) == 5

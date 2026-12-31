@@ -40,6 +40,7 @@ NETWORK_PATH = Path(settings.NETWORK_DATA_PATH)
 MIGRATION_001_PATH = REPO_ROOT / "backend" / "migrations" / "001_create_spatial_schema.sql"
 MIGRATION_005_PATH = REPO_ROOT / "backend" / "migrations" / "005_sync_canonical_network.sql"
 MIGRATION_006_PATH = REPO_ROOT / "backend" / "migrations" / "006_stage3_schema_prep.sql"
+MIGRATION_007_PATH = REPO_ROOT / "backend" / "migrations" / "007_metro_completeness.sql"
 
 BENGALURU_BOUNDS = (12.70, 13.27, 77.35, 77.90)  # min_lat, max_lat, min_lon, max_lon
 METRO_SPEED_KMH = (12.0, 70.0)
@@ -143,10 +144,13 @@ def test_segment_speeds_and_spacing_respect_thresholds_and_known_gaps(network_da
     assert not stale_gaps, f"Stale entries in metadata.known_data_gaps: {sorted(stale_gaps)}"
 
 
-def test_expected_metro_sequences_and_direction_symmetry(network_data):
+def test_expected_metro_sequences_and_direction_symmetry(network_data, stops_by_id):
     rmap = {r["id"]: r for r in network_data["transit_routes"]}
 
     expected_purple_eb = [
+        "metro_challaghatta", "metro_kengeri", "metro_kengeri_bus_terminal", "metro_pattanagere",
+        "metro_jnanabharathi", "metro_rr_nagar", "metro_nayandahalli", "metro_mysuru_road",
+        "metro_deepanjali_nagar", "metro_attiguppe",
         "metro_vijayanagar", "metro_hosahalli", "metro_magadi_road", "metro_city_railway",
         "metro_majestic", "metro_central_college", "metro_vidhana_soudha", "metro_cubbon_park",
         "metro_mg_road", "metro_trinity", "metro_halasuru", "metro_indiranagar",
@@ -156,6 +160,9 @@ def test_expected_metro_sequences_and_direction_symmetry(network_data):
         "metro_kadugodi_tree_park", "metro_hopefarm", "metro_whitefield",
     ]
     expected_green_sb = [
+        "metro_madavara", "metro_chikkabidarakallu", "metro_manjunathanagara", "metro_nagasandra",
+        "metro_dasarahalli", "metro_jalahalli", "metro_peenya_industry", "metro_peenya",
+        "metro_goraguntepalya",
         "metro_yeshwanthpur", "metro_sandal_soap", "metro_mahalakshmi", "metro_rajajinagar",
         "metro_mahakavi_kuvempu_road", "metro_srirampura", "metro_sampige_road", "metro_majestic",
         "metro_chickpete", "metro_kr_market", "metro_national_college", "metro_lalbagh",
@@ -163,12 +170,52 @@ def test_expected_metro_sequences_and_direction_symmetry(network_data):
         "metro_jp_nagar", "metro_yelachenahalli", "metro_konanakunte_cross", "metro_doddakallasandra",
         "metro_vajarahalli", "metro_thalaghattapura", "metro_silk_institute",
     ]
+    expected_yellow_sb = [
+        "metro_rv_road", "metro_ragigudda", "metro_jayadeva_hospital", "metro_btm_layout",
+        "metro_central_silk_board", "metro_bommanahalli", "metro_hongasandra", "metro_kudlu_gate",
+        "metro_singasandra", "metro_hosa_road", "metro_beratena_agrahara", "metro_electronic_city",
+        "metro_konappana_agrahara", "metro_huskur_road", "metro_hebbagodi", "metro_bommasandra",
+    ]
+    expected_pink_nb = [
+        "metro_kalena_agrahara", "metro_hulimavu", "metro_iim_bangalore",
+        "metro_jp_nagar_4th_phase", "metro_jayadeva_hospital", "metro_suddagunte_palya",
+    ]
+
+    assert len(expected_purple_eb) == 37
+    assert len(expected_green_sb) == 32
+    assert len(expected_yellow_sb) == 16
+    assert len(expected_pink_nb) == 6
     assert rmap["metro_purple_eastbound"]["stops"] == expected_purple_eb
     assert rmap["metro_green_southbound"]["stops"] == expected_green_sb
+    assert rmap["metro_yellow_southbound"]["stops"] == expected_yellow_sb
+    assert rmap["metro_pink_northbound"]["stops"] == expected_pink_nb
+
+    # Verify unique metro station count and shared interchange nodes
+    metro_stops = [s for s in network_data["stops"] if s["mode"] == "metro"]
+    assert len(metro_stops) == 88
+    for hub_id in ("metro_majestic", "metro_rv_road", "metro_jayadeva_hospital"):
+        assert stops_by_id[hub_id]["transfer_hub"] is True
+        assert "Interchange" in stops_by_id[hub_id]["line"]
+
+    # Negative guard: no non-operational underground Pink Line or Blue Line metro stations
+    forbidden_terms = (
+        "dairy circle", "lakkasandra", "langford town", "rashtriya military school",
+        "shivajinagar", "cantonment", "pottery town", "tannery road", "venkateshpura",
+        "kadugondanahalli", "nagawara", "airport metro", "blue line",
+    )
+    for s in metro_stops:
+        low_name = s["name"].lower()
+        low_line = (s.get("line") or "").lower()
+        for term in forbidden_terms:
+            assert term not in low_name and term not in low_line, (
+                f"Non-operational metro stop leaked into canonical network: {s['id']} ({s['name']})"
+            )
 
     pairs = [
         ("metro_purple_eastbound", "metro_purple_westbound"),
         ("metro_green_southbound", "metro_green_northbound"),
+        ("metro_yellow_southbound", "metro_yellow_northbound"),
+        ("metro_pink_northbound", "metro_pink_southbound"),
         ("bmtc_500d_southbound", "bmtc_500d_northbound"),
         ("bmtc_335e_eastbound", "bmtc_335e_westbound"),
         ("bmtc_201_eastbound", "bmtc_201_westbound"),
@@ -179,6 +226,7 @@ def test_expected_metro_sequences_and_direction_symmetry(network_data):
         assert rmap[fwd]["segment_travel_times"] == list(reversed(rmap[rev]["segment_travel_times"])), (
             f"Travel-time asymmetry: {fwd}/{rev}"
         )
+
 
 def test_transfer_edges_plausible_symmetric_and_well_typed(network_data, stops_by_id):
     transfers = network_data["transfer_edges"]
@@ -237,7 +285,7 @@ def _parse_effective_varchar_limits():
             if m_col:
                 limits[(current_table, m_col.group(1))] = int(m_col.group(2))
 
-    for mig_path in (MIGRATION_005_PATH, MIGRATION_006_PATH):
+    for mig_path in (MIGRATION_005_PATH, MIGRATION_006_PATH, MIGRATION_007_PATH):
         sql = mig_path.read_text(encoding="utf-8")
         for m_alt in re.finditer(
             r"ALTER TABLE\s+(\w+)\s+ALTER COLUMN\s+(\w+)\s+TYPE\s+VARCHAR\((\d+)\)",
@@ -267,23 +315,23 @@ def test_routes_have_explicit_short_name_and_direction(network_data):
                 f"BMTC short_name should be bare route number without direction: {short_name}"
             )
         else:
-            assert short_name in ("Purple", "Green"), f"Unexpected metro short_name: {short_name}"
+            assert short_name in ("Purple", "Green", "Yellow", "Pink"), f"Unexpected metro short_name: {short_name}"
 
 
-def test_migration_005_frozen_and_006_matches_canonical_network_json(network_data):
-    # Historical migration 005 stays preserved untouched as the Stage 2 snapshot.
-    assert MIGRATION_005_PATH.exists(), "Historical migration 005 must remain present"
-    sql_005 = MIGRATION_005_PATH.read_text(encoding="utf-8")
-    assert not re.search(r"^\s*(BEGIN|COMMIT)\s*;", sql_005, re.I | re.M)
-    assert "ALTER TABLE transit_segments" in sql_005
-    assert "TRUNCATE" not in sql_005.upper()
+def test_migrations_005_006_frozen_and_007_matches_canonical_network_json(network_data):
+    # Historical migrations 005 & 006 remain preserved untouched.
+    for frozen_path in (MIGRATION_005_PATH, MIGRATION_006_PATH):
+        assert frozen_path.exists(), f"Historical migration {frozen_path.name} must remain present"
+        frozen_sql = frozen_path.read_text(encoding="utf-8")
+        assert not re.search(r"^\s*(BEGIN|COMMIT)\s*;", frozen_sql, re.I | re.M)
+        assert "TRUNCATE" not in frozen_sql.upper()
 
-    # Active canonical sync target is migration 006.
-    assert MIGRATION_006_PATH.exists(), "Migration 006 must exist"
+    # Active canonical sync target is migration 007.
+    assert MIGRATION_007_PATH.exists(), "Migration 007 must exist"
     expected_sql = render_sql(network_data)
-    actual_sql = MIGRATION_006_PATH.read_text(encoding="utf-8")
+    actual_sql = MIGRATION_007_PATH.read_text(encoding="utf-8")
     assert actual_sql == expected_sql, (
-        "006_stage3_schema_prep.sql is out of sync with data/bengaluru/network.json; "
+        "007_metro_completeness.sql is out of sync with data/bengaluru/network.json; "
         "re-run backend/scripts/sync_network_sql.py"
     )
     assert actual_sql.lstrip().startswith("--")
@@ -315,10 +363,10 @@ def test_migration_005_frozen_and_006_matches_canonical_network_json(network_dat
     assert "AND id NOT IN (" in del_stmt
 
 
-def test_migration_006_respects_postgres_schema_constraints(network_data, stops_by_id):
+def test_migration_007_respects_postgres_schema_constraints(network_data, stops_by_id):
     """
     Validates generated IDs, strings, PK uniqueness, and FK references against the
-    effective PostgreSQL VARCHAR(n) limits from migrations 001 + 005 + 006 (no Docker needed).
+    effective PostgreSQL VARCHAR(n) limits from migrations 001 + 005 + 006 + 007 (no Docker needed).
     """
     limits = _parse_effective_varchar_limits()
     assert limits[("transit_segments", "id")] == 128
@@ -383,9 +431,9 @@ def test_migration_006_respects_postgres_schema_constraints(network_data, stops_
             assert stops_by_id[t["to_stop"]]["mode"] == "metro"
 
 
-def test_migration_006_stale_segment_cleanup_is_scoped_and_idempotent(network_data, tmp_path):
+def test_migration_007_stale_segment_cleanup_is_scoped_and_idempotent(network_data, tmp_path):
     """
-    Executes the exact scoped DELETE clause from migration 006 against SQLite to prove:
+    Executes the exact scoped DELETE clause from migration 007 against SQLite to prove:
     - Obsolete segments on canonical routes (e.g., old KR Puram -> ITPL) are removed.
     - Unrelated custom routes and their segments are preserved untouched.
     - Running the cleanup a second time removes 0 rows (idempotent).
@@ -394,8 +442,8 @@ def test_migration_006_stale_segment_cleanup_is_scoped_and_idempotent(network_da
     repo = SpatialDatabaseRepository(db_path=str(db_path))
     repo.seed_from_json(str(NETWORK_PATH))
 
-    sql_006 = MIGRATION_006_PATH.read_text(encoding="utf-8")
-    del_stmt = re.search(r"DELETE\s+FROM\s+transit_segments\s+WHERE[^;]+;", sql_006, re.I | re.S).group(0)
+    sql_007 = MIGRATION_007_PATH.read_text(encoding="utf-8")
+    del_stmt = re.search(r"DELETE\s+FROM\s+transit_segments\s+WHERE[^;]+;", sql_007, re.I | re.S).group(0)
 
     expected_canonical_segs = sum(len(r["stops"]) - 1 for r in network_data["transit_routes"])
 

@@ -2,12 +2,12 @@
   "metadata": {
     "city": "Bengaluru",
     "country": "India",
-    "version": "2.0.0",
+    "version": "3.0.0",
     "sources": [
       {
         "name": "BMRCL Namma Metro",
         "type": "Scheduled Transit",
-        "description": "Purple and Green line stations, headways, and alignments",
+        "description": "Purple (37), Green (32), Yellow (16), and Pink Phase 1 elevated (6) operational stations, headways, and alignments. Underground Pink Line stations (Dairy Circle to Nagawara) and Blue Line are excluded as non-operational.",
         "license": "Public Timetables & OpenCity Data"
       },
       {
@@ -36,7 +36,13 @@
     "travel_time_methodology": {
       "metro": "Estimated from inter-station Haversine distance * 1.12 track factor / 11.11 m/s (~40 km/h) + 35s dwell/accel/decel (min 75s). Not official BMRCL timetable.",
       "bus": "Existing heuristic estimates retained from Stage 1/enrich_network.py where verified BMTC GTFS timetables are unavailable.",
-      "transfers": "Estimated pedestrian distance: ceil(haversine * 1.15 / 5) * 5 m (min 40 m) at 1.2 m/s when GraphHopper footpath geometry is not embedded."
+      "transfers": "Estimated pedestrian distance: ceil(haversine * 1.15 / 5) * 5 m (min 40 m) at 1.2 m/s when GraphHopper footpath geometry is not embedded.",
+      "metro_headways": {
+        "Purple": "300s (existing canonical default).",
+        "Green": "360s (existing canonical default).",
+        "Yellow": "480s single-scalar blended routing estimate derived from verified Dec 2026 operating range (~330s peak / 600s off-peak); not an exact all-day timetable guarantee.",
+        "Pink": "600s conservative single-scalar routing estimate derived from verified Nov-Dec 2026 Phase 1 elevated operating range (480s peak / 600s off-peak & weekends); not an exact all-day timetable guarantee."
+      }
     },
     "coordinate_corrections": [
       {
@@ -182,6 +188,22 @@
         "source": "osm:node/1565099088",
         "confidence": "high",
         "note": "Aligned to OSM Vijayanagara Metro stop and connected to Purple Line (was orphan)."
+      },
+      {
+        "stop_id": "metro_city_railway",
+        "previous": {
+          "lat": 12.9781,
+          "lon": 77.5667,
+          "name": "Krantivira Sangolli Rayanna Railway Metro"
+        },
+        "updated": {
+          "lat": 12.975877,
+          "lon": 77.565377,
+          "name": "Krantivira Sangolli Rayanna Railway Metro"
+        },
+        "source": "osm:node/6400857559",
+        "confidence": "high",
+        "note": "Was placed ~285.8 m NE closer to surface Indian Railways tracks; aligned to underground Metro station centroid (2.9 m from EB stop node/5760197788)."
       }
     ],
     "known_data_gaps": [
@@ -341,8 +363,9 @@
       "name": "Krantivira Sangolli Rayanna Railway Metro",
       "mode": "metro",
       "line": "Purple Line",
-      "lat": 12.9781,
-      "lon": 77.5667
+      "lat": 12.975877,
+      "lon": 77.565377,
+      "source": "osm:node/6400857559"
     },
     {
       "id": "metro_vijayanagar",
@@ -940,10 +963,10 @@
       "id": "metro_rv_road",
       "name": "Rashtreeya Vidyalaya Road Metro Station",
       "mode": "metro",
-      "line": "Green Line",
+      "line": "Interchange (Green & Yellow)",
       "lat": 12.920958,
       "lon": 77.580293,
-      "transfer_hub": false,
+      "transfer_hub": true,
       "source": "osm:node/1565099104"
     },
     {
@@ -995,6 +1018,401 @@
       "lon": 77.538363,
       "transfer_hub": false,
       "source": "osm:node/5760198459"
+    },
+    {
+      "id": "metro_challaghatta",
+      "name": "Challaghatta Metro Station",
+      "mode": "metro",
+      "line": "Purple Line",
+      "lat": 12.89733,
+      "lon": 77.461218,
+      "transfer_hub": false,
+      "source": "osm:node/11248381604",
+      "terminal": true
+    },
+    {
+      "id": "metro_kengeri",
+      "name": "Kengeri Metro Station",
+      "mode": "metro",
+      "line": "Purple Line",
+      "lat": 12.907993,
+      "lon": 77.476524,
+      "transfer_hub": false,
+      "source": "osm:node/7784456820"
+    },
+    {
+      "id": "metro_kengeri_bus_terminal",
+      "name": "Kengeri Bus Terminal Metro Station",
+      "mode": "metro",
+      "line": "Purple Line",
+      "lat": 12.91481,
+      "lon": 77.487763,
+      "transfer_hub": false,
+      "source": "osm:node/7784456818"
+    },
+    {
+      "id": "metro_pattanagere",
+      "name": "Pattanagere Metro Station",
+      "mode": "metro",
+      "line": "Purple Line",
+      "lat": 12.924314,
+      "lon": 77.498267,
+      "transfer_hub": false,
+      "source": "osm:node/9048813175"
+    },
+    {
+      "id": "metro_jnanabharathi",
+      "name": "Jnanabharathi Metro Station",
+      "mode": "metro",
+      "line": "Purple Line",
+      "lat": 12.935439,
+      "lon": 77.512166,
+      "transfer_hub": false,
+      "source": "osm:node/5760197776"
+    },
+    {
+      "id": "metro_rr_nagar",
+      "name": "Rajarajeshwari Nagar Metro Station",
+      "mode": "metro",
+      "line": "Purple Line",
+      "lat": 12.936674,
+      "lon": 77.519659,
+      "transfer_hub": false,
+      "source": "osm:node/5760197777"
+    },
+    {
+      "id": "metro_nayandahalli",
+      "name": "Pantharapalya - Nayandahalli Metro Station",
+      "mode": "metro",
+      "line": "Purple Line",
+      "lat": 12.941683,
+      "lon": 77.525104,
+      "transfer_hub": false,
+      "source": "osm:node/5760197778"
+    },
+    {
+      "id": "metro_mysuru_road",
+      "name": "Mysuru Road Metro Station",
+      "mode": "metro",
+      "line": "Purple Line",
+      "lat": 12.946703,
+      "lon": 77.53007,
+      "transfer_hub": false,
+      "source": "osm:node/5760197781"
+    },
+    {
+      "id": "metro_deepanjali_nagar",
+      "name": "Deepanjali Nagar Metro Station",
+      "mode": "metro",
+      "line": "Purple Line",
+      "lat": 12.952033,
+      "lon": 77.536996,
+      "transfer_hub": false,
+      "source": "osm:node/5760197782"
+    },
+    {
+      "id": "metro_attiguppe",
+      "name": "Attiguppe Metro Station",
+      "mode": "metro",
+      "line": "Purple Line",
+      "lat": 12.961875,
+      "lon": 77.533551,
+      "transfer_hub": false,
+      "source": "osm:node/5760197783"
+    },
+    {
+      "id": "metro_madavara",
+      "name": "Madavara Metro Station",
+      "mode": "metro",
+      "line": "Green Line",
+      "lat": 13.057436,
+      "lon": 77.472808,
+      "transfer_hub": false,
+      "source": "osm:node/12316543761",
+      "terminal": true
+    },
+    {
+      "id": "metro_chikkabidarakallu",
+      "name": "Chikkabidarakallu Metro Station",
+      "mode": "metro",
+      "line": "Green Line",
+      "lat": 13.052385,
+      "lon": 77.487922,
+      "transfer_hub": false,
+      "source": "osm:node/12316543763"
+    },
+    {
+      "id": "metro_manjunathanagara",
+      "name": "Manjunath Nagar Metro Station",
+      "mode": "metro",
+      "line": "Green Line",
+      "lat": 13.050112,
+      "lon": 77.494453,
+      "transfer_hub": false,
+      "source": "osm:node/12316543764"
+    },
+    {
+      "id": "metro_nagasandra",
+      "name": "Nagasandra Metro Station",
+      "mode": "metro",
+      "line": "Green Line",
+      "lat": 13.047978,
+      "lon": 77.500147,
+      "transfer_hub": false,
+      "source": "osm:node/1485686845"
+    },
+    {
+      "id": "metro_dasarahalli",
+      "name": "Dasarahalli Metro Station",
+      "mode": "metro",
+      "line": "Green Line",
+      "lat": 13.043296,
+      "lon": 77.512563,
+      "transfer_hub": false,
+      "source": "osm:node/1485686896"
+    },
+    {
+      "id": "metro_jalahalli",
+      "name": "Jalahalli Metro Station",
+      "mode": "metro",
+      "line": "Green Line",
+      "lat": 13.039444,
+      "lon": 77.519763,
+      "transfer_hub": false,
+      "source": "osm:node/1565099155"
+    },
+    {
+      "id": "metro_peenya_industry",
+      "name": "Peenya Industry Metro Station",
+      "mode": "metro",
+      "line": "Green Line",
+      "lat": 13.036343,
+      "lon": 77.525528,
+      "transfer_hub": false,
+      "source": "osm:node/1485686846"
+    },
+    {
+      "id": "metro_peenya",
+      "name": "Peenya Metro Station",
+      "mode": "metro",
+      "line": "Green Line",
+      "lat": 13.033051,
+      "lon": 77.533223,
+      "transfer_hub": false,
+      "source": "osm:node/3379412454"
+    },
+    {
+      "id": "metro_goraguntepalya",
+      "name": "Goraguntepalya Metro Station",
+      "mode": "metro",
+      "line": "Green Line",
+      "lat": 13.028247,
+      "lon": 77.541192,
+      "transfer_hub": false,
+      "source": "osm:node/668972579"
+    },
+    {
+      "id": "metro_ragigudda",
+      "name": "Ragigudda Metro Station",
+      "mode": "metro",
+      "line": "Yellow Line",
+      "lat": 12.917089,
+      "lon": 77.588698,
+      "transfer_hub": false,
+      "source": "osm:node/13046011006"
+    },
+    {
+      "id": "metro_jayadeva_hospital",
+      "name": "Jayadeva Hospital Metro Station",
+      "mode": "metro",
+      "line": "Interchange (Yellow & Pink)",
+      "lat": 12.916764,
+      "lon": 77.600442,
+      "transfer_hub": true,
+      "source": "osm:node/13046007578"
+    },
+    {
+      "id": "metro_btm_layout",
+      "name": "BTM Layout Metro Station",
+      "mode": "metro",
+      "line": "Yellow Line",
+      "lat": 12.916598,
+      "lon": 77.608622,
+      "transfer_hub": true,
+      "source": "osm:node/13046007575"
+    },
+    {
+      "id": "metro_central_silk_board",
+      "name": "Central Silk Board Metro Station",
+      "mode": "metro",
+      "line": "Yellow Line",
+      "lat": 12.916734,
+      "lon": 77.621026,
+      "transfer_hub": true,
+      "source": "osm:node/13046007574"
+    },
+    {
+      "id": "metro_bommanahalli",
+      "name": "Bommanahalli Metro Station",
+      "mode": "metro",
+      "line": "Yellow Line",
+      "lat": 12.910304,
+      "lon": 77.626704,
+      "transfer_hub": false,
+      "source": "osm:node/13046007573"
+    },
+    {
+      "id": "metro_hongasandra",
+      "name": "Hongasandra Metro Station",
+      "mode": "metro",
+      "line": "Yellow Line",
+      "lat": 12.901332,
+      "lon": 77.632242,
+      "transfer_hub": false,
+      "source": "osm:node/13046007571"
+    },
+    {
+      "id": "metro_kudlu_gate",
+      "name": "Kudlu Gate Metro Station",
+      "mode": "metro",
+      "line": "Yellow Line",
+      "lat": 12.889561,
+      "lon": 77.63947,
+      "transfer_hub": false,
+      "source": "osm:node/5018250572"
+    },
+    {
+      "id": "metro_singasandra",
+      "name": "Singasandra Metro Station",
+      "mode": "metro",
+      "line": "Yellow Line",
+      "lat": 12.880432,
+      "lon": 77.645107,
+      "transfer_hub": false,
+      "source": "osm:node/13046007568"
+    },
+    {
+      "id": "metro_hosa_road",
+      "name": "Hosa Road Metro Station",
+      "mode": "metro",
+      "line": "Yellow Line",
+      "lat": 12.8704,
+      "lon": 77.652746,
+      "transfer_hub": false,
+      "source": "osm:node/13046007566"
+    },
+    {
+      "id": "metro_beratena_agrahara",
+      "name": "Beratena Agrahara Metro Station",
+      "mode": "metro",
+      "line": "Yellow Line",
+      "lat": 12.863566,
+      "lon": 77.658196,
+      "transfer_hub": false,
+      "source": "osm:node/13046007563"
+    },
+    {
+      "id": "metro_electronic_city",
+      "name": "Electronic City Metro Station",
+      "mode": "metro",
+      "line": "Yellow Line",
+      "lat": 12.856279,
+      "lon": 77.663735,
+      "transfer_hub": false,
+      "source": "osm:node/13046007557"
+    },
+    {
+      "id": "metro_konappana_agrahara",
+      "name": "Infosys Foundation Konappana Agrahara Metro Station",
+      "mode": "metro",
+      "line": "Yellow Line",
+      "lat": 12.846089,
+      "lon": 77.671452,
+      "transfer_hub": false,
+      "source": "osm:node/13046007549"
+    },
+    {
+      "id": "metro_huskur_road",
+      "name": "Huskur Road Metro Station",
+      "mode": "metro",
+      "line": "Yellow Line",
+      "lat": 12.838717,
+      "lon": 77.677734,
+      "transfer_hub": false,
+      "source": "osm:node/13046007543"
+    },
+    {
+      "id": "metro_hebbagodi",
+      "name": "Biocon Hebbagodi Metro Station",
+      "mode": "metro",
+      "line": "Yellow Line",
+      "lat": 12.828587,
+      "lon": 77.68155,
+      "transfer_hub": false,
+      "source": "osm:node/13046007541"
+    },
+    {
+      "id": "metro_bommasandra",
+      "name": "Delta Electronics Bommasandra Metro Station",
+      "mode": "metro",
+      "line": "Yellow Line",
+      "lat": 12.819088,
+      "lon": 77.688657,
+      "transfer_hub": false,
+      "source": "osm:node/13046007539",
+      "terminal": true
+    },
+    {
+      "id": "metro_kalena_agrahara",
+      "name": "Kalena Agrahara Metro Station",
+      "mode": "metro",
+      "line": "Pink Line",
+      "lat": 12.871946,
+      "lon": 77.59383,
+      "transfer_hub": false,
+      "source": "osm:node/14330409085",
+      "terminal": true
+    },
+    {
+      "id": "metro_hulimavu",
+      "name": "Hulimavu Metro Station",
+      "mode": "metro",
+      "line": "Pink Line",
+      "lat": 12.881364,
+      "lon": 77.595927,
+      "transfer_hub": false,
+      "source": "osm:node/14330409083"
+    },
+    {
+      "id": "metro_iim_bangalore",
+      "name": "IIM Bangalore Metro Station",
+      "mode": "metro",
+      "line": "Pink Line",
+      "lat": 12.89601,
+      "lon": 77.599642,
+      "transfer_hub": false,
+      "source": "osm:node/14330409082"
+    },
+    {
+      "id": "metro_jp_nagar_4th_phase",
+      "name": "JP Nagar 4th Phase Metro Station",
+      "mode": "metro",
+      "line": "Pink Line",
+      "lat": 12.910273,
+      "lon": 77.600098,
+      "transfer_hub": false,
+      "source": "osm:node/14330409079"
+    },
+    {
+      "id": "metro_suddagunte_palya",
+      "name": "Suddagunte Palya (Tavarekere) Metro Station",
+      "mode": "metro",
+      "line": "Pink Line",
+      "lat": 12.929862,
+      "lon": 77.600534,
+      "transfer_hub": false,
+      "source": "osm:node/14330409077",
+      "terminal": true
     }
   ],
   "transit_routes": [
@@ -1008,6 +1426,16 @@
       "headway_seconds": 300,
       "fare_tier": "metro_standard",
       "stops": [
+        "metro_challaghatta",
+        "metro_kengeri",
+        "metro_kengeri_bus_terminal",
+        "metro_pattanagere",
+        "metro_jnanabharathi",
+        "metro_rr_nagar",
+        "metro_nayandahalli",
+        "metro_mysuru_road",
+        "metro_deepanjali_nagar",
+        "metro_attiguppe",
         "metro_vijayanagar",
         "metro_hosahalli",
         "metro_magadi_road",
@@ -1037,10 +1465,20 @@
         "metro_whitefield"
       ],
       "segment_travel_times": [
+        241,
+        180,
+        192,
+        231,
+        118,
+        117,
+        113,
+        131,
+        152,
+        145,
         132,
         143,
-        162,
-        107,
+        145,
+        116,
         160,
         131,
         102,
@@ -1101,7 +1539,17 @@
         "metro_city_railway",
         "metro_magadi_road",
         "metro_hosahalli",
-        "metro_vijayanagar"
+        "metro_vijayanagar",
+        "metro_attiguppe",
+        "metro_deepanjali_nagar",
+        "metro_mysuru_road",
+        "metro_nayandahalli",
+        "metro_rr_nagar",
+        "metro_jnanabharathi",
+        "metro_pattanagere",
+        "metro_kengeri_bus_terminal",
+        "metro_kengeri",
+        "metro_challaghatta"
       ],
       "segment_travel_times": [
         134,
@@ -1126,10 +1574,20 @@
         102,
         131,
         160,
-        107,
-        162,
+        116,
+        145,
         143,
-        132
+        132,
+        145,
+        152,
+        131,
+        113,
+        117,
+        118,
+        231,
+        192,
+        180,
+        241
       ]
     },
     {
@@ -1142,6 +1600,15 @@
       "headway_seconds": 360,
       "fare_tier": "metro_standard",
       "stops": [
+        "metro_madavara",
+        "metro_chikkabidarakallu",
+        "metro_manjunathanagara",
+        "metro_nagasandra",
+        "metro_dasarahalli",
+        "metro_jalahalli",
+        "metro_peenya_industry",
+        "metro_peenya",
+        "metro_goraguntepalya",
         "metro_yeshwanthpur",
         "metro_sandal_soap",
         "metro_mahalakshmi",
@@ -1167,6 +1634,15 @@
         "metro_silk_institute"
       ],
       "segment_travel_times": [
+        209,
+        111,
+        102,
+        180,
+        125,
+        107,
+        127,
+        137,
+        147,
         141,
         126,
         120,
@@ -1223,7 +1699,16 @@
         "metro_rajajinagar",
         "metro_mahalakshmi",
         "metro_sandal_soap",
-        "metro_yeshwanthpur"
+        "metro_yeshwanthpur",
+        "metro_goraguntepalya",
+        "metro_peenya",
+        "metro_peenya_industry",
+        "metro_jalahalli",
+        "metro_dasarahalli",
+        "metro_nagasandra",
+        "metro_manjunathanagara",
+        "metro_chikkabidarakallu",
+        "metro_madavara"
       ],
       "segment_travel_times": [
         178,
@@ -1247,7 +1732,156 @@
         117,
         120,
         126,
-        141
+        141,
+        147,
+        137,
+        127,
+        107,
+        125,
+        180,
+        102,
+        111,
+        209
+      ]
+    },
+    {
+      "id": "metro_yellow_southbound",
+      "short_name": "Yellow",
+      "direction": "southbound",
+      "name": "Namma Metro Yellow Line (Southbound)",
+      "mode": "metro",
+      "agency": "BMRCL",
+      "headway_seconds": 480,
+      "fare_tier": "metro_standard",
+      "stops": [
+        "metro_rv_road",
+        "metro_ragigudda",
+        "metro_jayadeva_hospital",
+        "metro_btm_layout",
+        "metro_central_silk_board",
+        "metro_bommanahalli",
+        "metro_hongasandra",
+        "metro_kudlu_gate",
+        "metro_singasandra",
+        "metro_hosa_road",
+        "metro_beratena_agrahara",
+        "metro_electronic_city",
+        "metro_konappana_agrahara",
+        "metro_huskur_road",
+        "metro_hebbagodi",
+        "metro_bommasandra"
+      ],
+      "segment_travel_times": [
+        137,
+        163,
+        124,
+        171,
+        130,
+        152,
+        189,
+        154,
+        175,
+        132,
+        137,
+        177,
+        142,
+        156,
+        167
+      ]
+    },
+    {
+      "id": "metro_yellow_northbound",
+      "short_name": "Yellow",
+      "direction": "northbound",
+      "name": "Namma Metro Yellow Line (Northbound)",
+      "mode": "metro",
+      "agency": "BMRCL",
+      "headway_seconds": 480,
+      "fare_tier": "metro_standard",
+      "stops": [
+        "metro_bommasandra",
+        "metro_hebbagodi",
+        "metro_huskur_road",
+        "metro_konappana_agrahara",
+        "metro_electronic_city",
+        "metro_beratena_agrahara",
+        "metro_hosa_road",
+        "metro_singasandra",
+        "metro_kudlu_gate",
+        "metro_hongasandra",
+        "metro_bommanahalli",
+        "metro_central_silk_board",
+        "metro_btm_layout",
+        "metro_jayadeva_hospital",
+        "metro_ragigudda",
+        "metro_rv_road"
+      ],
+      "segment_travel_times": [
+        167,
+        156,
+        142,
+        177,
+        137,
+        132,
+        175,
+        154,
+        189,
+        152,
+        130,
+        171,
+        124,
+        163,
+        137
+      ]
+    },
+    {
+      "id": "metro_pink_northbound",
+      "short_name": "Pink",
+      "direction": "northbound",
+      "name": "Namma Metro Pink Line Phase 1 (Northbound)",
+      "mode": "metro",
+      "agency": "BMRCL",
+      "headway_seconds": 600,
+      "fare_tier": "metro_standard",
+      "stops": [
+        "metro_kalena_agrahara",
+        "metro_hulimavu",
+        "metro_iim_bangalore",
+        "metro_jp_nagar_4th_phase",
+        "metro_jayadeva_hospital",
+        "metro_suddagunte_palya"
+      ],
+      "segment_travel_times": [
+        143,
+        204,
+        195,
+        108,
+        182
+      ]
+    },
+    {
+      "id": "metro_pink_southbound",
+      "short_name": "Pink",
+      "direction": "southbound",
+      "name": "Namma Metro Pink Line Phase 1 (Southbound)",
+      "mode": "metro",
+      "agency": "BMRCL",
+      "headway_seconds": 600,
+      "fare_tier": "metro_standard",
+      "stops": [
+        "metro_suddagunte_palya",
+        "metro_jayadeva_hospital",
+        "metro_jp_nagar_4th_phase",
+        "metro_iim_bangalore",
+        "metro_hulimavu",
+        "metro_kalena_agrahara"
+      ],
+      "segment_travel_times": [
+        182,
+        108,
+        195,
+        204,
+        143
       ]
     },
     {
@@ -1663,6 +2297,66 @@
       "is_same_station": false,
       "distance_source": "estimated_from_coordinates",
       "notes": "Walk between MG Road Metro and Mayo Hall bus stop."
+    },
+    {
+      "from_stop": "metro_central_silk_board",
+      "to_stop": "bus_central_silk_board",
+      "distance_meters": 220.0,
+      "walking_duration_sec": 183,
+      "is_same_station": false,
+      "internal_metro_transfer": false,
+      "distance_source": "estimated_from_coordinates",
+      "notes": "Elevated Yellow Line station to Central Silk Board ORR/Hosur Rd bus interchange."
+    },
+    {
+      "from_stop": "bus_central_silk_board",
+      "to_stop": "metro_central_silk_board",
+      "distance_meters": 220.0,
+      "walking_duration_sec": 183,
+      "is_same_station": false,
+      "internal_metro_transfer": false,
+      "distance_source": "estimated_from_coordinates",
+      "notes": "Elevated Yellow Line station to Central Silk Board ORR/Hosur Rd bus interchange."
+    },
+    {
+      "from_stop": "metro_btm_layout",
+      "to_stop": "bus_btm_layout_water_tank",
+      "distance_meters": 185.0,
+      "walking_duration_sec": 154,
+      "is_same_station": false,
+      "internal_metro_transfer": false,
+      "distance_source": "estimated_from_coordinates",
+      "notes": "Yellow Line BTM Layout station to BTM Layout Water Tank bus stop."
+    },
+    {
+      "from_stop": "bus_btm_layout_water_tank",
+      "to_stop": "metro_btm_layout",
+      "distance_meters": 185.0,
+      "walking_duration_sec": 154,
+      "is_same_station": false,
+      "internal_metro_transfer": false,
+      "distance_source": "estimated_from_coordinates",
+      "notes": "Yellow Line BTM Layout station to BTM Layout Water Tank bus stop."
+    },
+    {
+      "from_stop": "metro_jayadeva_hospital",
+      "to_stop": "bus_jayadeva_hospital",
+      "distance_meters": 360.0,
+      "walking_duration_sec": 300,
+      "is_same_station": false,
+      "internal_metro_transfer": false,
+      "distance_source": "estimated_from_coordinates",
+      "notes": "Jayadeva Hospital Yellow/Pink interchange station to Jayadeva Hospital bus stop."
+    },
+    {
+      "from_stop": "bus_jayadeva_hospital",
+      "to_stop": "metro_jayadeva_hospital",
+      "distance_meters": 360.0,
+      "walking_duration_sec": 300,
+      "is_same_station": false,
+      "internal_metro_transfer": false,
+      "distance_source": "estimated_from_coordinates",
+      "notes": "Jayadeva Hospital Yellow/Pink interchange station to Jayadeva Hospital bus stop."
     }
   ]
 }

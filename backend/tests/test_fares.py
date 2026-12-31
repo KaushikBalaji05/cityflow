@@ -344,3 +344,62 @@ def test_graph_builder_forwards_internal_metro_transfer_end_to_end(tmp_path):
     with pytest.raises(ValueError, match="metro stops"):
         render_sql(bad_data)
 
+
+def test_four_line_metro_interchanges_and_three_transfer_journey():
+    """
+    Validates all four operational Namma Metro lines and paid-area interchanges:
+    - Banashankari -> Electronic City (Green -> Yellow via RV Road, 1 transfer)
+    - Hulimavu -> Electronic City (Pink -> Yellow via Jayadeva Hospital, 1 transfer)
+    - Indiranagar -> Kalena Agrahara (Purple -> Green -> Yellow -> Pink, 3 transfers)
+    Every journey must bill ONE continuous BMRCL slab fare <= ₹90 with exact leg-sum parity.
+    """
+    net = TransitNetwork(settings.NETWORK_DATA_PATH)
+    eng = MultimodalRoutingEngine(net)
+
+    def metro_plan(orig_id: str, dest_id: str):
+        o, d = net.stops[orig_id], net.stops[dest_id]
+        return eng.plan_journey(PlanRequest(
+            origin=Location(lat=o["lat"], lon=o["lon"], name=o["name"]),
+            destination=Location(lat=d["lat"], lon=d["lon"], name=d["name"]),
+            allowed_modes=[TransportMode.WALK, TransportMode.METRO],
+            objective=RoutingObjective.FASTEST,
+        ))
+
+    # 1. Green -> Yellow via RV Road
+    r_gy = metro_plan("metro_banashankari", "metro_electronic_city")
+    j_gy = next(
+        j for j in r_gy.journeys
+        if {"metro_green_northbound", "metro_yellow_southbound"}.issubset({l.route_id for l in j.legs if l.route_id})
+    )
+    assert j_gy.total_transfers == 1
+    assert j_gy.estimated_fare_inr <= 90.0
+    assert j_gy.estimated_fare_inr == pytest.approx(sum(l.estimated_fare_inr for l in j_gy.legs), abs=0.05)
+
+    # 2. Pink -> Yellow via Jayadeva Hospital
+    r_py = metro_plan("metro_hulimavu", "metro_electronic_city")
+    j_py = next(
+        j for j in r_py.journeys
+        if {"metro_pink_northbound", "metro_yellow_southbound"}.issubset({l.route_id for l in j.legs if l.route_id})
+    )
+    assert j_py.total_transfers == 1
+    assert j_py.estimated_fare_inr <= 90.0
+    assert j_py.estimated_fare_inr == pytest.approx(sum(l.estimated_fare_inr for l in j_py.legs), abs=0.05)
+
+    # 3. Purple -> Green -> Yellow -> Pink (3 paid-area transfers enabled by max_transfers=3)
+    r_4 = metro_plan("metro_indiranagar", "metro_kalena_agrahara")
+    expected_routes = {
+        "metro_purple_westbound",
+        "metro_green_southbound",
+        "metro_yellow_southbound",
+        "metro_pink_southbound",
+    }
+    j_4 = next(
+        j for j in r_4.journeys
+        if expected_routes.issubset({l.route_id for l in j.legs if l.route_id})
+    )
+    assert j_4.total_transfers == 3
+    assert j_4.estimated_fare_inr <= 90.0
+    assert j_4.estimated_fare_inr == pytest.approx(sum(l.estimated_fare_inr for l in j_4.legs), abs=0.05)
+    # Single continuous BMRCL fare for ~17.3 km -> ₹70 or ₹80 slab (definitely NOT ₹120+)
+    metro_dist = sum(l.distance_meters for l in j_4.legs if l.mode == TransportMode.METRO)
+    assert j_4.estimated_fare_inr == calculate_bmrcl_fare(metro_dist)

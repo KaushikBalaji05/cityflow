@@ -311,7 +311,7 @@ class MultimodalRoutingEngine:
             destination_id=dest_node_id,
             allowed_modes=allowed_transit_modes | {"walk"},
             max_labels_per_node=20,
-            max_transfers=2
+            max_transfers=3
         )
 
         journeys: List[Journey] = []

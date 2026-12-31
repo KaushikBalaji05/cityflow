@@ -57,7 +57,7 @@ def resolve_internal_metro_transfer(edge: Dict[str, Any], stop_map: Dict[str, Di
     return is_internal
 
 
-def render_sql(data: Dict[str, Any], migration_label: str = "006: Stage 3 Schema Prep & Canonical Sync") -> str:
+def render_sql(data: Dict[str, Any], migration_label: str = "007: Stage 3 Milestone 2 — Namma Metro Completeness") -> str:
     stops = data.get("stops", [])
     routes = data.get("transit_routes", [])
     transfers = data.get("transfer_edges", [])
@@ -68,7 +68,7 @@ def render_sql(data: Dict[str, Any], migration_label: str = "006: Stage 3 Schema
         f"-- CityFlow Database Migration {migration_label}",
         "-- Generated deterministically from data/bengaluru/network.json",
         "-- via backend/scripts/sync_network_sql.py (do not edit by hand).",
-        "-- Migrations 001-005 are preserved untouched as historical snapshots.",
+        "-- Migrations 001-006 are preserved untouched as historical snapshots.",
         "-- No explicit BEGIN/COMMIT is embedded so this script matches 001-005",
         "-- and works cleanly inside psycopg transactions and `psql -1`.",
         "-- Steps:",
@@ -215,15 +215,15 @@ def main() -> None:
     parser.add_argument(
         "--output",
         type=Path,
-        default=repo_root / "backend" / "migrations" / "006_stage3_schema_prep.sql",
+        default=repo_root / "backend" / "migrations" / "007_metro_completeness.sql",
     )
     parser.add_argument(
         "--label",
-        default="006: Stage 3 Schema Prep & Canonical Sync",
+        default="007: Stage 3 Milestone 2 — Namma Metro Completeness",
     )
     args = parser.parse_args()
 
-    if args.output.name.startswith(("001_", "002_", "003_", "004_", "005_")):
+    if args.output.name.startswith(("001_", "002_", "003_", "004_", "005_", "006_")):
         raise ValueError(f"Refusing to overwrite frozen historical migration: {args.output.name}")
 
     data = json.loads(args.network.read_text(encoding="utf-8"))

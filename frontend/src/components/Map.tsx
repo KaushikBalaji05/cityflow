@@ -4,7 +4,15 @@ import { useEffect, useRef, useState } from 'react';
 import maplibregl, { GeoJSONSource } from 'maplibre-gl';
 import { Expand, Layers, LocateFixed, Minimize, X } from 'lucide-react';
 import { Journey, Location, StopItem } from '@/types/journey';
-import { approximateRouteFeatures, routeFeatures } from '@/lib/journey-display';
+import {
+  approximateRouteFeatures,
+  GREEN_LINE_COLOR,
+  metroLineColor,
+  PINK_LINE_COLOR,
+  PURPLE_LINE_COLOR,
+  routeFeatures,
+  YELLOW_LINE_COLOR,
+} from '@/lib/journey-display';
 
 type Endpoint = 'origin' | 'destination';
 
@@ -25,8 +33,10 @@ interface MapProps {
 const empty = { type: 'FeatureCollection', features: [] } as const;
 
 const legend: Array<{ label: string; color: string; dashed?: boolean }> = [
-  { label: 'Metro · Purple Line', color: '#7c3aed' },
-  { label: 'Metro · Green Line', color: '#15803d' },
+  { label: 'Metro · Purple Line', color: PURPLE_LINE_COLOR },
+  { label: 'Metro · Green Line', color: GREEN_LINE_COLOR },
+  { label: 'Metro · Yellow Line', color: YELLOW_LINE_COLOR },
+  { label: 'Metro · Pink Line', color: PINK_LINE_COLOR },
   { label: 'BMTC bus', color: '#2563eb' },
   { label: 'Walking', color: '#64748b', dashed: true },
   { label: 'Cab / auto', color: '#d97706' },
@@ -221,12 +231,7 @@ export default function Map(props: MapProps) {
         properties: {
           id: stop.id,
           hub: stop.transfer_hub,
-          color:
-            stop.mode === 'bus'
-              ? '#2563eb'
-              : /Green/i.test(stop.line || '')
-                ? '#15803d'
-                : '#7c3aed',
+          color: stop.mode === 'bus' ? '#2563eb' : metroLineColor(stop.line),
         },
       })),
     });

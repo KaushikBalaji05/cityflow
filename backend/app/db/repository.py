@@ -54,6 +54,7 @@ class SpatialDatabaseRepository:
                 CREATE TABLE IF NOT EXISTS transit_routes (
                     id TEXT PRIMARY KEY,
                     short_name TEXT NOT NULL,
+                    direction TEXT,
                     long_name TEXT NOT NULL,
                     mode TEXT NOT NULL,
                     agency TEXT NOT NULL,
@@ -89,10 +90,21 @@ class SpatialDatabaseRepository:
                     walking_distance_meters REAL NOT NULL,
                     walking_duration_sec INTEGER NOT NULL,
                     is_same_station INTEGER DEFAULT 0,
+                    internal_metro_transfer INTEGER NOT NULL DEFAULT 0,
                     FOREIGN KEY (from_stop_id) REFERENCES transit_stops(id),
                     FOREIGN KEY (to_stop_id) REFERENCES transit_stops(id)
                 );
             """)
+
+            # Additive column upgrades for existing SQLite databases
+            route_cols = {row[1] for row in cursor.execute("PRAGMA table_info(transit_routes);").fetchall()}
+            if "direction" not in route_cols:
+                cursor.execute("ALTER TABLE transit_routes ADD COLUMN direction TEXT;")
+            transfer_cols = {row[1] for row in cursor.execute("PRAGMA table_info(transfer_edges);").fetchall()}
+            if "internal_metro_transfer" not in transfer_cols:
+                cursor.execute(
+                    "ALTER TABLE transfer_edges ADD COLUMN internal_metro_transfer INTEGER NOT NULL DEFAULT 0;"
+                )
 
             # 6. Road Network Segments
             cursor.execute("""
@@ -160,12 +172,17 @@ class SpatialDatabaseRepository:
                 else:
                     seg_fare = 2.5
 
+                short_name = route.get("short_name")
+                if not isinstance(short_name, str) or not short_name.strip():
+                    raise ValueError(f"Route {route['id']!r} is missing explicit short_name")
+
                 cursor.execute("""
-                    INSERT INTO transit_routes (id, short_name, long_name, mode, agency, fare_tier, headway_seconds)
-                    VALUES (?, ?, ?, ?, ?, ?, ?);
+                    INSERT INTO transit_routes (id, short_name, direction, long_name, mode, agency, fare_tier, headway_seconds)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?);
                 """, (
                     route["id"],
-                    route.get("short_name", route["id"][:16]),
+                    short_name.strip(),
+                    route.get("direction"),
                     route["name"],
                     route["mode"],
                     route["agency"],
@@ -198,18 +215,45 @@ class SpatialDatabaseRepository:
 
             # Insert transfer edges
             for edge in data.get("transfer_edges", []):
-                edge_id = f"trans_{edge['from_stop']}_{edge['to_stop']}"
+                from_id = edge["from_stop"]
+                to_id = edge["to_stop"]
+                edge_id = f"trans_{from_id}_{to_id}"
+                raw_meta = edge.get("metadata") or {}
+                flag_top = edge.get("internal_metro_transfer")
+                flag_meta = raw_meta.get("internal_metro_transfer")
+                if flag_top is not None and not isinstance(flag_top, bool):
+                    raise ValueError(
+                        f"Transfer {from_id} -> {to_id} internal_metro_transfer must be boolean"
+                    )
+                if flag_meta is not None and not isinstance(flag_meta, bool):
+                    raise ValueError(
+                        f"Transfer {from_id} -> {to_id} metadata.internal_metro_transfer must be boolean"
+                    )
+                if flag_top is False and flag_meta is True:
+                    raise ValueError(
+                        f"Conflicting internal_metro_transfer flags on transfer {from_id} -> {to_id}"
+                    )
+                is_internal_metro = bool(flag_top is True or flag_meta is True)
+                if is_internal_metro:
+                    if (
+                        stop_map.get(from_id, {}).get("mode") != "metro"
+                        or stop_map.get(to_id, {}).get("mode") != "metro"
+                    ):
+                        raise ValueError(
+                            f"internal_metro_transfer=True is only allowed between metro stops: {from_id} -> {to_id}"
+                        )
                 cursor.execute("""
                     INSERT INTO transfer_edges
-                    (id, from_stop_id, to_stop_id, walking_distance_meters, walking_duration_sec, is_same_station)
-                    VALUES (?, ?, ?, ?, ?, ?);
+                    (id, from_stop_id, to_stop_id, walking_distance_meters, walking_duration_sec, is_same_station, internal_metro_transfer)
+                    VALUES (?, ?, ?, ?, ?, ?, ?);
                 """, (
                     edge_id,
-                    edge["from_stop"],
-                    edge["to_stop"],
+                    from_id,
+                    to_id,
                     edge["distance_meters"],
                     edge["walking_duration_sec"],
-                    1 if edge.get("is_same_station") else 0
+                    1 if edge.get("is_same_station") else 0,
+                    1 if is_internal_metro else 0,
                 ))
 
             conn.commit()

@@ -1,5 +1,18 @@
 import { expect, it } from 'vitest';
-import { approximateRouteFeatures, computeJourneyBadges, formatChanges, routeFeatures } from './journey-display';
+import {
+  approximateRouteFeatures,
+  computeJourneyBadges,
+  formatChanges,
+  formatFriendlyLegTitle,
+  formatShortLegLabel,
+  GREEN_LINE_COLOR,
+  legColor,
+  metroLineColor,
+  PINK_LINE_COLOR,
+  PURPLE_LINE_COLOR,
+  routeFeatures,
+  YELLOW_LINE_COLOR,
+} from './journey-display';
 import type { Journey, RouteLeg } from '@/types/journey';
 
 it('renders verified runs in travel order and ignores old endpoint chords', () => {
@@ -39,4 +52,23 @@ it('builds approximate connectors only for unavailable legs and computes consume
   const badges = computeJourneyBadges([j1, j2]);
   expect(badges.a.map(b => b.kind)).toContain('fastest');
   expect(badges.b.map(b => b.kind)).toContain('cheapest');
+});
+
+it('supports Purple, Green, Yellow, and Pink metro colors and labels', () => {
+  const cases = [
+    ['Namma Metro Purple Line (Eastbound)', PURPLE_LINE_COLOR, 'Purple Line', 'Namma Metro · Purple Line'],
+    ['Namma Metro Green Line (Southbound)', GREEN_LINE_COLOR, 'Green Line', 'Namma Metro · Green Line'],
+    ['Namma Metro Yellow Line (Southbound)', YELLOW_LINE_COLOR, 'Yellow Line', 'Namma Metro · Yellow Line'],
+    ['Namma Metro Pink Line Phase 1 (Northbound)', PINK_LINE_COLOR, 'Pink Line', 'Namma Metro · Pink Line'],
+  ] as const;
+
+  for (const [route_name, color, shortLabel, title] of cases) {
+    const leg = { mode: 'metro', route_name } as RouteLeg;
+    expect(legColor(leg)).toBe(color);
+    expect(metroLineColor(route_name)).toBe(color);
+    expect(formatShortLegLabel(leg)).toBe(shortLabel);
+    expect(formatFriendlyLegTitle(leg)).toBe(title);
+  }
+  expect(YELLOW_LINE_COLOR).toBe('#eab308');
+  expect(PINK_LINE_COLOR).toBe('#db2777');
 });

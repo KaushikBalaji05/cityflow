@@ -3,7 +3,12 @@ import uuid
 from typing import List, Optional, Tuple, Dict, Any, Set
 
 from app.core.config import settings
-from app.routing.fares import calculate_bmrcl_fare, is_internal_metro_transfer
+from app.routing.fares import (
+    calculate_bmrcl_fare,
+    calculate_bmtc_fare,
+    get_bmtc_fare_tier,
+    is_internal_metro_transfer,
+)
 from app.routing.graph import TransitNetwork, haversine_distance_meters
 from app.routing.multimodal_graph import (
     MultimodalGraph,
@@ -311,7 +316,7 @@ class MultimodalRoutingEngine:
             destination_id=dest_node_id,
             allowed_modes=allowed_transit_modes | {"walk"},
             max_labels_per_node=20,
-            max_transfers=2
+            max_transfers=3
         )
 
         journeys: List[Journey] = []
@@ -352,12 +357,13 @@ class MultimodalRoutingEngine:
             to_lat = to_node["lat"] if to_node else destination.lat
             to_lon = to_node["lon"] if to_node else destination.lon
 
-            # Check if this edge can be appended to previous leg (same transit route)
+            # Check if this edge can be appended to previous leg (same transit route and fare tier)
             if (
                 grouped_legs and
                 grouped_legs[-1]["edge_type"] == EdgeType.TRANSIT and
                 edge.edge_type == EdgeType.TRANSIT and
-                grouped_legs[-1]["route_id"] == edge.route_id
+                grouped_legs[-1]["route_id"] == edge.route_id and
+                grouped_legs[-1]["fare_tier"] == get_bmtc_fare_tier(edge)
             ):
                 # Extend existing transit leg
                 prev = grouped_legs[-1]
@@ -387,6 +393,7 @@ class MultimodalRoutingEngine:
                     "duration_sec": edge.base_duration_sec,
                     "distance_meters": edge.distance_meters,
                     "fare_inr": edge.base_fare_inr,
+                    "fare_tier": get_bmtc_fare_tier(edge),
                     "internal_metro_transfer": is_internal_metro_transfer(edge),
                     "waiting_time_sec": wait_and_transfer_sec,
                     "stop_sequence": [edge.from_node, edge.to_node] if edge.edge_type == EdgeType.TRANSIT else []
@@ -394,7 +401,8 @@ class MultimodalRoutingEngine:
 
         # Assign continuous BMRCL slab fares across consecutive metro legs (preserving
         # internal metro interchanges as one paid journey and billing separate metro
-        # entries after bus/walk exits independently).
+        # entries after bus/walk exits independently), and per-boarding BMTC slab fares
+        # for each continuous bus leg (no free bus-to-bus transfers).
         metro_run_dist = 0.0
         metro_run_billed = 0.0
         for g in grouped_legs:
@@ -408,6 +416,8 @@ class MultimodalRoutingEngine:
             else:
                 metro_run_dist = 0.0
                 metro_run_billed = 0.0
+                if g["edge_type"] == EdgeType.TRANSIT and g["mode"] == "bus" and g.get("fare_tier"):
+                    g["fare_inr"] = calculate_bmtc_fare(g["distance_meters"], g["fare_tier"])
 
         for idx, g in enumerate(grouped_legs):
             leg_dur = g["duration_sec"]

@@ -1,4 +1,6 @@
-from typing import Dict, Any, List
+import math
+from collections import defaultdict
+from typing import Dict, Any, List, Tuple
 from app.routing.graph import TransitNetwork, haversine_distance_meters
 from app.routing.multimodal_graph import (
     MultimodalGraph,
@@ -6,6 +8,59 @@ from app.routing.multimodal_graph import (
     GraphEdge,
     EdgeType,
 )
+
+AUTO_TRANSFER_MAX_METERS = 350.0
+
+
+def find_auto_transfer_pairs(
+    stop_items: List[Dict[str, Any]],
+    threshold_m: float = AUTO_TRANSFER_MAX_METERS,
+) -> List[Tuple[Dict[str, Any], Dict[str, Any], float]]:
+    """
+    Finds all unordered stop pairs eligible for automatic interchange generation
+    within threshold_m using a conservative spatial grid index.
+
+    Cell widths are strictly >= threshold_m in both latitude and longitude across
+    the input stops' latitude envelope, so checking the 3x3 neighborhood is exact
+    with respect to brute-force O(N^2) Haversine scanning while remaining O(N) on
+    typical urban stop distributions. Results are returned deterministically in
+    (i, j) index order with i < j.
+    """
+    if len(stop_items) < 2 or threshold_m <= 0.0:
+        return []
+
+    max_abs_lat = min(85.0, max(abs(float(s["lat"])) for s in stop_items))
+    # Conservative meters-per-degree bounds (slightly below true local values so
+    # cell spans are always >= threshold_m even at floating-point boundaries).
+    lat_step = threshold_m / 110500.0
+    lon_step = threshold_m / (111000.0 * math.cos(math.radians(max_abs_lat)))
+
+    buckets: Dict[Tuple[int, int], List[int]] = defaultdict(list)
+    cell_coords: List[Tuple[int, int]] = []
+    for idx, stop in enumerate(stop_items):
+        cy = math.floor(float(stop["lat"]) / lat_step)
+        cx = math.floor(float(stop["lon"]) / lon_step)
+        cell_coords.append((cy, cx))
+        buckets[(cy, cx)].append(idx)
+
+    pairs: List[Tuple[Dict[str, Any], Dict[str, Any], float]] = []
+    for i, s1 in enumerate(stop_items):
+        cy, cx = cell_coords[i]
+        h1 = bool(s1.get("transfer_hub"))
+        candidate_indices: List[int] = []
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                for j in buckets.get((cy + dy, cx + dx), ()):
+                    if j > i:
+                        candidate_indices.append(j)
+        candidate_indices.sort()
+        for j in candidate_indices:
+            s2 = stop_items[j]
+            if s1["mode"] != s2["mode"] or h1 or s2.get("transfer_hub"):
+                dist_m = haversine_distance_meters(s1["lat"], s1["lon"], s2["lat"], s2["lon"])
+                if dist_m <= threshold_m:
+                    pairs.append((s1, s2, dist_m))
+    return pairs
 
 
 def build_multimodal_graph_from_network(network: TransitNetwork) -> MultimodalGraph:
@@ -53,12 +108,15 @@ def build_multimodal_graph_from_network(network: TransitNetwork) -> MultimodalGr
             ) * 1.15
 
             # Calculate base leg fare.
-            # Metro uses distance-based continuous BMRCL slab fares in Pareto search
-            # (app.routing.fares), so individual metro segment edges carry 0.0 base fare.
+            # Metro (BMRCL) and BMTC (ordinary / vajra) use cumulative distance-based
+            # slab fares in Pareto search (app.routing.fares), so individual segment
+            # edges carry 0.0 base fare and expose fare_tier via edge metadata.
+            edge_metadata: Dict[str, Any] = {}
             if fare_tier == "metro_standard":
                 leg_fare = 0.0
-            elif fare_tier == "bmtc_vajra":
-                leg_fare = 7.0
+            elif fare_tier in ("bmtc_ordinary", "bmtc_vajra"):
+                leg_fare = 0.0
+                edge_metadata["fare_tier"] = fare_tier
             else:
                 leg_fare = 2.5
 
@@ -75,6 +133,7 @@ def build_multimodal_graph_from_network(network: TransitNetwork) -> MultimodalGr
                 route_name=route["name"],
                 agency=agency,
                 headway_sec=headway,
+                metadata=edge_metadata,
             )
             graph.add_edge(edge)
 
@@ -85,6 +144,34 @@ def build_multimodal_graph_from_network(network: TransitNetwork) -> MultimodalGr
         to_id = edge_data["to_stop"]
         existing_transfers.add((from_id, to_id))
         if from_id in network.stops and to_id in network.stops:
+            from_stop = network.stops[from_id]
+            to_stop = network.stops[to_id]
+            raw_metadata = dict(edge_data.get("metadata") or {})
+            flag_top = edge_data.get("internal_metro_transfer")
+            flag_meta = raw_metadata.get("internal_metro_transfer")
+            if flag_top is not None and not isinstance(flag_top, bool):
+                raise ValueError(
+                    f"Transfer {from_id} -> {to_id} internal_metro_transfer must be boolean"
+                )
+            if flag_meta is not None and not isinstance(flag_meta, bool):
+                raise ValueError(
+                    f"Transfer {from_id} -> {to_id} metadata.internal_metro_transfer must be boolean"
+                )
+            is_internal_metro = bool(flag_top is True or flag_meta is True)
+            if flag_top is False and flag_meta is True:
+                raise ValueError(
+                    f"Conflicting internal_metro_transfer flags on transfer {from_id} -> {to_id}"
+                )
+            if is_internal_metro:
+                if from_stop.get("mode") != "metro" or to_stop.get("mode") != "metro":
+                    raise ValueError(
+                        f"internal_metro_transfer=True is only allowed between metro stops "
+                        f"({from_id}:{from_stop.get('mode')} -> {to_id}:{to_stop.get('mode')})"
+                    )
+                raw_metadata["internal_metro_transfer"] = True
+            elif "internal_metro_transfer" in raw_metadata:
+                raw_metadata["internal_metro_transfer"] = False
+
             edge = GraphEdge(
                 edge_id=f"transfer_{from_id}_{to_id}",
                 from_node=from_id,
@@ -96,35 +183,31 @@ def build_multimodal_graph_from_network(network: TransitNetwork) -> MultimodalGr
                 base_fare_inr=0.0,
                 route_name="Transfer Walk",
                 headway_sec=0,
+                metadata=raw_metadata,
             )
             graph.add_edge(edge)
 
-    # 4. Automatic pedestrian interchange generation between close cross-modal stops (<= 350m)
+    # 4. Automatic pedestrian interchange generation between close cross-modal/hub stops (<= 350m)
+    # Uses an exact spatial grid index; auto-generated edges are never internal paid-area metro transfers.
     stop_items = list(network.stops.values())
-    for i in range(len(stop_items)):
-        for j in range(i + 1, len(stop_items)):
-            s1 = stop_items[i]
-            s2 = stop_items[j]
-            if s1["mode"] != s2["mode"] or s1.get("transfer_hub") or s2.get("transfer_hub"):
-                dist_m = haversine_distance_meters(s1["lat"], s1["lon"], s2["lat"], s2["lon"])
-                if dist_m <= 350.0:
-                    for u, v in [(s1, s2), (s2, s1)]:
-                        if (u["id"], v["id"]) not in existing_transfers:
-                            existing_transfers.add((u["id"], v["id"]))
-                            actual_walk = round(dist_m * 1.20, 1)
-                            walk_sec = max(30, int(actual_walk / 1.2))
-                            graph.add_edge(GraphEdge(
-                                edge_id=f"auto_transfer_{u['id']}_{v['id']}",
-                                from_node=u["id"],
-                                to_node=v["id"],
-                                edge_type=EdgeType.TRANSFER,
-                                mode="walk",
-                                distance_meters=actual_walk,
-                                base_duration_sec=walk_sec,
-                                base_fare_inr=0.0,
-                                route_name="Interchange Walk",
-                                headway_sec=0,
-                            ))
+    for s1, s2, dist_m in find_auto_transfer_pairs(stop_items, threshold_m=AUTO_TRANSFER_MAX_METERS):
+        for u, v in [(s1, s2), (s2, s1)]:
+            if (u["id"], v["id"]) not in existing_transfers:
+                existing_transfers.add((u["id"], v["id"]))
+                actual_walk = round(dist_m * 1.20, 1)
+                walk_sec = max(30, int(actual_walk / 1.2))
+                graph.add_edge(GraphEdge(
+                    edge_id=f"auto_transfer_{u['id']}_{v['id']}",
+                    from_node=u["id"],
+                    to_node=v["id"],
+                    edge_type=EdgeType.TRANSFER,
+                    mode="walk",
+                    distance_meters=actual_walk,
+                    base_duration_sec=walk_sec,
+                    base_fare_inr=0.0,
+                    route_name="Interchange Walk",
+                    headway_sec=0,
+                ))
 
     # 5. Copy any existing dynamic delays
     for (u, v, route_id), delay in network.dynamic_delays.items():

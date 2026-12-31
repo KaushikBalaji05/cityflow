@@ -13,6 +13,11 @@ from app.routing.graph import haversine_distance_meters
 # A zero means the exact platform has not been identified on that relation.
 LINES = [
     ("metro_purple_eastbound", 7841331, "metro_purple_westbound", 1798771, {
+        "metro_challaghatta": (11248381604, 11248381605), "metro_kengeri": (7784456820, 9048813172),
+        "metro_kengeri_bus_terminal": (7784456818, 9048813173), "metro_pattanagere": (9048813175, 9048813174),
+        "metro_jnanabharathi": (5760197776, 9048813176), "metro_rr_nagar": (5760197777, 1576912366),
+        "metro_nayandahalli": (5760197778, 1576912437), "metro_mysuru_road": (5760197781, 568345526),
+        "metro_deepanjali_nagar": (5760197782, 568345184), "metro_attiguppe": (5760197783, 1565099087),
         "metro_vijayanagar": (5760197784, 1565099088), "metro_hosahalli": (5760197785, 1565099143),
         "metro_magadi_road": (5760197786, 1820408689), "metro_city_railway": (5760197788, 1560067666),
         "metro_majestic": (5760197800, 5305932617), "metro_central_college": (5760197802, 1087823607),
@@ -29,6 +34,11 @@ LINES = [
         "metro_whitefield": (10761647018, 10761647017),
     }),
     ("metro_green_southbound", 7842287, "metro_green_northbound", 1798772, {
+        "metro_madavara": (12316543761, 12316543760), "metro_chikkabidarakallu": (12316543763, 12316543762),
+        "metro_manjunathanagara": (12316543764, 12316543765), "metro_nagasandra": (1485686845, 5954688564),
+        "metro_dasarahalli": (1485686896, 5954688572), "metro_jalahalli": (1565099155, 5954688578),
+        "metro_peenya_industry": (1485686846, 5760198620), "metro_peenya": (3379412454, 5760198625),
+        "metro_goraguntepalya": (668972579, 5760198626),
         "metro_yeshwanthpur": (568362567, 5760198627), "metro_sandal_soap": (1565099095, 5760198629),
         "metro_mahalakshmi": (1565099091, 5760198630), "metro_rajajinagar": (1565099120, 5760198632),
         "metro_mahakavi_kuvempu_road": (1565099154, 5760198631), "metro_srirampura": (5760198624, 1565099078),
@@ -41,6 +51,22 @@ LINES = [
         "metro_konanakunte_cross": (7235254981, 7235254980), "metro_doddakallasandra": (7235254983, 7235254982),
         "metro_vajarahalli": (7235263986, 5760198460), "metro_thalaghattapura": (7235263989, 5760198459),
         "metro_silk_institute": (5760198458, 7235263991),
+    }),
+    ("metro_yellow_southbound", 19421944, "metro_yellow_northbound", 19421927, {
+        "metro_rv_road": (13046011007, 0),  # NB relation 19421927 currently omits RV Road stop member
+        "metro_ragigudda": (13046011006, 13046011005), "metro_jayadeva_hospital": (13046007578, 13046007577),
+        "metro_btm_layout": (13046007575, 13046007576), "metro_central_silk_board": (13046007574, 12040966324),
+        "metro_bommanahalli": (13046007573, 13046007572), "metro_hongasandra": (13046007571, 13046007570),
+        "metro_kudlu_gate": (5018250572, 13046007569), "metro_singasandra": (13046007568, 13046007567),
+        "metro_hosa_road": (13046007566, 13046007564), "metro_beratena_agrahara": (13046007563, 13046007562),
+        "metro_electronic_city": (13046007557, 13046007556), "metro_konappana_agrahara": (13046007549, 13046007548),
+        "metro_huskur_road": (13046007543, 13046007542), "metro_hebbagodi": (13046007541, 13046007540),
+        "metro_bommasandra": (13046007539, 13046007538),
+    }),
+    ("metro_pink_northbound", 21817260, "metro_pink_southbound", 21817259, {
+        "metro_kalena_agrahara": (14330409085, 14330409086), "metro_hulimavu": (14330409083, 14330409084),
+        "metro_iim_bangalore": (14330409082, 14330409081), "metro_jp_nagar_4th_phase": (14330409079, 14330409080),
+        "metro_jayadeva_hospital": (14330409075, 14330409076), "metro_suddagunte_palya": (14330409077, 14330409078),
     }),
     ("bmtc_335e_eastbound", 14419835, "bmtc_335e_westbound", 1938848, {
         "bus_majestic_kbs": (2398074914, 2398074914), "bus_corporation": (452414811, 2393695722),
@@ -95,11 +121,17 @@ def nearest_on_runs(runs, point):
     return best
 
 
+# Relations whose verified OSM track ways carry role="route" instead of empty role.
+# Scoped explicitly so unrelated transport relations keep strict empty-role filtering.
+ALLOW_ROUTE_ROLE_RELATIONS = {19421944}  # Yellow Line SB (way/513335365: Silk Board -> Bommasandra)
+
+
 def compile_catalog(source, network):
     relations = {}
     wanted = {line[i] for line in LINES for i in (1, 3)}
     for rel in osmium.FileProcessor(source, osmium.osm.RELATION).with_filter(osmium.filter.IdFilter(wanted)):
-        relations[rel.id] = ([m.ref for m in rel.members if m.type == "w" and m.role == ""],
+        allowed_way_roles = ("", "route") if rel.id in ALLOW_ROUTE_ROLE_RELATIONS else ("",)
+        relations[rel.id] = ([m.ref for m in rel.members if m.type == "w" and m.role in allowed_way_roles],
                              [m.ref for m in rel.members if m.type == "n" and m.role.startswith(("stop", "platform"))])
     way_ids = {w for ways, _ in relations.values() for w in ways}
     ways = {w.id: [n.ref for n in w.nodes] for w in

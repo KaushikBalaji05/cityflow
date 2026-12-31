@@ -65,8 +65,8 @@ const PRESETS = [
   {
     name: 'Hebbal Flyover ➔ Bellandur EcoSpace',
     shortLabel: 'Hebbal to Bellandur',
-    origin: { lat: 13.0358, lon: 77.597, name: 'Hebbal Flyover Bus Station' },
-    dest: { lat: 12.926, lon: 77.6845, name: 'Bellandur Ecospace' },
+    origin: { lat: 13.038897, lon: 77.589616, name: 'Hebbal Flyover Bus Station' },
+    dest: { lat: 12.928084, lon: 77.681145, name: 'Bellandur Ecospace' },
   },
   {
     name: 'Banashankari ➔ MG Road (Metro Transfer)',

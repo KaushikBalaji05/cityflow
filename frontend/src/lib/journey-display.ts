@@ -9,7 +9,7 @@ export const modes: Record<
   metro: {
     label: 'Metro',
     shortLabel: 'Metro',
-    hint: 'Namma Metro (Purple & Green lines)',
+    hint: 'Namma Metro (Purple, Green, Yellow & Pink lines)',
     icon: TrainFront,
     color: '#7c3aed',
     bg: '#f3eefe',
@@ -40,11 +40,22 @@ export const modes: Record<
   },
 };
 
+export const PURPLE_LINE_COLOR = '#7c3aed';
 export const GREEN_LINE_COLOR = '#15803d';
+export const YELLOW_LINE_COLOR = '#eab308';
+export const PINK_LINE_COLOR = '#db2777';
+
+export function metroLineColor(text?: string | null): string {
+  const value = text || '';
+  if (/green/i.test(value)) return GREEN_LINE_COLOR;
+  if (/yellow/i.test(value)) return YELLOW_LINE_COLOR;
+  if (/pink/i.test(value)) return PINK_LINE_COLOR;
+  return PURPLE_LINE_COLOR;
+}
 
 export function legColor(leg: RouteLeg): string {
-  if (leg.mode === 'metro' && /green/i.test(leg.route_name)) {
-    return GREEN_LINE_COLOR;
+  if (leg.mode === 'metro') {
+    return metroLineColor(leg.route_name);
   }
   return modes[leg.mode].color;
 }
@@ -67,6 +78,8 @@ export function formatChanges(transfers: number): string {
 export function formatShortLegLabel(leg: RouteLeg): string {
   if (leg.mode === 'metro') {
     if (/green/i.test(leg.route_name)) return 'Green Line';
+    if (/yellow/i.test(leg.route_name)) return 'Yellow Line';
+    if (/pink/i.test(leg.route_name)) return 'Pink Line';
     if (/purple/i.test(leg.route_name)) return 'Purple Line';
     return 'Metro';
   }
@@ -81,6 +94,8 @@ export function formatShortLegLabel(leg: RouteLeg): string {
 export function formatFriendlyLegTitle(leg: RouteLeg): string {
   if (leg.mode === 'metro') {
     if (/green/i.test(leg.route_name)) return 'Namma Metro · Green Line';
+    if (/yellow/i.test(leg.route_name)) return 'Namma Metro · Yellow Line';
+    if (/pink/i.test(leg.route_name)) return 'Namma Metro · Pink Line';
     if (/purple/i.test(leg.route_name)) return 'Namma Metro · Purple Line';
     return 'Namma Metro';
   }

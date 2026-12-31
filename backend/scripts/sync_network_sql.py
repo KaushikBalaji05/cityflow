@@ -223,7 +223,7 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    if args.output.name.startswith(("001_", "002_", "003_", "004_", "005_", "006_")):
+    if args.output.name.startswith(("001_", "002_", "003_", "004_", "005_", "006_", "007_", "008_")):
         raise ValueError(f"Refusing to overwrite frozen historical migration: {args.output.name}")
 
     data = json.loads(args.network.read_text(encoding="utf-8"))

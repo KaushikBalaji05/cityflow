@@ -41,6 +41,7 @@ MIGRATION_001_PATH = REPO_ROOT / "backend" / "migrations" / "001_create_spatial_
 MIGRATION_005_PATH = REPO_ROOT / "backend" / "migrations" / "005_sync_canonical_network.sql"
 MIGRATION_006_PATH = REPO_ROOT / "backend" / "migrations" / "006_stage3_schema_prep.sql"
 MIGRATION_007_PATH = REPO_ROOT / "backend" / "migrations" / "007_metro_completeness.sql"
+MIGRATION_008_PATH = REPO_ROOT / "backend" / "migrations" / "008_cleanup_legacy_transfers.sql"
 
 BENGALURU_BOUNDS = (12.70, 13.27, 77.35, 77.90)  # min_lat, max_lat, min_lon, max_lon
 METRO_SPEED_KMH = (12.0, 70.0)
@@ -475,6 +476,66 @@ def test_migration_007_stale_segment_cleanup_is_scoped_and_idempotent(network_da
         assert "metro_purple_eastbound_old_kr_puram_itpl" not in remaining_ids
         assert "custom_feeder_99_0_a_b" in remaining_ids
         assert len(remaining_ids) == expected_canonical_segs + 1
+
+
+def test_migration_008_removes_only_exact_10_legacy_transfers_and_is_idempotent(network_data, tmp_path):
+    """
+    Validates migration 008 deletes ONLY the exact 10 legacy transfer IDs seeded by
+    migration 002 (no wildcard/prefix deletes), preserves all 22 canonical trans_*
+    edges and unrelated custom transfers, and is safe to re-run.
+    """
+    assert MIGRATION_008_PATH.exists(), "Migration 008 must exist"
+    sql_008 = MIGRATION_008_PATH.read_text(encoding="utf-8")
+    assert not re.search(r"^\s*(BEGIN|COMMIT)\s*;", sql_008, re.I | re.M)
+    assert "TRUNCATE" not in sql_008.upper()
+    assert "LIKE" not in sql_008.upper()
+
+    deletes = re.findall(r"DELETE\s+FROM\s+[^;]+;", sql_008, re.I | re.S)
+    assert len(deletes) == 1
+    del_stmt = deletes[0]
+    assert del_stmt.upper().startswith("DELETE FROM TRANSFER_EDGES")
+    assert "WHERE id IN (" in del_stmt
+
+    expected_legacy_ids = [
+        "transfer_majestic_m2b",
+        "transfer_majestic_b2m",
+        "transfer_indiranagar_m2b",
+        "transfer_indiranagar_b2m",
+        "transfer_kr_puram_m2b",
+        "transfer_kr_puram_b2m",
+        "transfer_banashankari_m2b",
+        "transfer_banashankari_b2m",
+        "transfer_whitefield_m2b",
+        "transfer_whitefield_b2m",
+    ]
+    quoted_ids = re.findall(r"'([^']+)'", del_stmt)
+    assert quoted_ids == expected_legacy_ids
+
+    db_path = tmp_path / "legacy_xfer_cleanup.db"
+    repo = SpatialDatabaseRepository(db_path=str(db_path))
+    repo.seed_from_json(str(NETWORK_PATH))
+
+    with repo.get_connection() as conn:
+        for tid in expected_legacy_ids:
+            conn.execute(
+                "INSERT INTO transfer_edges VALUES (?, ?, ?, ?, ?, ?, ?);",
+                (tid, "metro_majestic", "bus_majestic_kbs", 220.0, 183, 0, 0),
+            )
+        conn.execute(
+            "INSERT INTO transfer_edges VALUES (?, ?, ?, ?, ?, ?, ?);",
+            ("transfer_custom_keep_me", "metro_majestic", "bus_majestic_kbs", 300.0, 250, 0, 0),
+        )
+        conn.commit()
+
+        cur1 = conn.execute(del_stmt)
+        assert cur1.rowcount == 10
+        cur2 = conn.execute(del_stmt)
+        assert cur2.rowcount == 0
+
+        remaining = {r[0] for r in conn.execute("SELECT id FROM transfer_edges;").fetchall()}
+        assert not (remaining & set(expected_legacy_ids))
+        assert "transfer_custom_keep_me" in remaining
+        assert len(remaining) == len(network_data["transfer_edges"]) + 1
 
 
 def test_auto_generated_transfers_are_valid_symmetric_and_non_duplicate(network_data, stops_by_id):

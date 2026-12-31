@@ -196,3 +196,151 @@ def test_end_to_end_long_metro_and_multimodal_leg_fare_sums():
     assert j_int.total_transfers == 1
     assert j_int.estimated_fare_inr <= 60.0
     assert j_int.estimated_fare_inr == pytest.approx(sum(l.estimated_fare_inr for l in j_int.legs), abs=0.05)
+
+
+def test_graph_builder_forwards_internal_metro_transfer_end_to_end(tmp_path):
+    """
+    End-to-end test: TransitNetwork JSON -> build_multimodal_graph_from_network ->
+    MultimodalRoutingEngine across two separate metro station nodes linked by a
+    TRANSFER edge.
+    - internal_metro_transfer=True  -> single continuous BMRCL fare (₹10 for ~1.6 km).
+    - internal_metro_transfer=False -> two separate metro entries billed (₹20).
+    - internal_metro_transfer=True on metro<->bus -> rejected with ValueError.
+    """
+    import json
+    from app.db.repository import SpatialDatabaseRepository
+    from app.routing.graph_builder import build_multimodal_graph_from_network
+    from scripts.sync_network_sql import render_sql
+
+    def build_fixture(is_internal: bool, second_pair_mode: str = "metro"):
+        # ~700m north-south hops (x1.15 road factor = ~805m each, total ~1.61 km < 2.0 km slab)
+        return {
+            "metadata": {"city": "Bengaluru"},
+            "stops": [
+                {"id": "metro_a", "name": "Metro A", "mode": "metro", "line": "Yellow Line", "lat": 12.9100, "lon": 77.6000, "transfer_hub": False},
+                {"id": "metro_x1", "name": "Interchange Yellow", "mode": "metro", "line": "Yellow Line", "lat": 12.9163, "lon": 77.6000, "transfer_hub": True},
+                {"id": "metro_x2", "name": "Interchange Pink", "mode": second_pair_mode, "line": "Pink Line", "lat": 12.9169, "lon": 77.6004, "transfer_hub": True},
+                {"id": "metro_b", "name": "Metro B", "mode": "metro", "line": "Pink Line", "lat": 12.9232, "lon": 77.6004, "transfer_hub": False},
+            ],
+            "transit_routes": [
+                {
+                    "id": "metro_yellow_northbound",
+                    "short_name": "Yellow",
+                    "direction": "northbound",
+                    "name": "Yellow Line NB",
+                    "mode": "metro",
+                    "agency": "BMRCL",
+                    "headway_seconds": 300,
+                    "fare_tier": "metro_standard",
+                    "stops": ["metro_a", "metro_x1"],
+                    "segment_travel_times": [90],
+                },
+                {
+                    "id": "metro_pink_northbound",
+                    "short_name": "Pink",
+                    "direction": "northbound",
+                    "name": "Pink Line NB",
+                    "mode": "metro",
+                    "agency": "BMRCL",
+                    "headway_seconds": 300,
+                    "fare_tier": "metro_standard",
+                    "stops": ["metro_x2", "metro_b"],
+                    "segment_travel_times": [90],
+                },
+            ] if second_pair_mode == "metro" else [
+                {
+                    "id": "metro_yellow_northbound",
+                    "short_name": "Yellow",
+                    "direction": "northbound",
+                    "name": "Yellow Line NB",
+                    "mode": "metro",
+                    "agency": "BMRCL",
+                    "headway_seconds": 300,
+                    "fare_tier": "metro_standard",
+                    "stops": ["metro_a", "metro_x1"],
+                    "segment_travel_times": [90],
+                },
+            ],
+            "transfer_edges": [
+                {
+                    "from_stop": "metro_x1",
+                    "to_stop": "metro_x2",
+                    "distance_meters": 95.0,
+                    "walking_duration_sec": 79,
+                    "is_same_station": True,
+                    "internal_metro_transfer": is_internal,
+                    "distance_source": "estimated_from_coordinates",
+                },
+                {
+                    "from_stop": "metro_x2",
+                    "to_stop": "metro_x1",
+                    "distance_meters": 95.0,
+                    "walking_duration_sec": 79,
+                    "is_same_station": True,
+                    "internal_metro_transfer": is_internal,
+                    "distance_source": "estimated_from_coordinates",
+                },
+            ],
+        }
+
+    def fixed_stop_lookup(net):
+        def _lookup(lat, lon, max_distance_meters=3000.0, allowed_modes=None, limit=6):
+            if abs(lat - 12.9100) < 1e-4:
+                return [(net.stops["metro_a"], 0.0)]
+            return [(net.stops["metro_b"], 0.0)]
+        return _lookup
+
+    # Case 1: internal_metro_transfer = True -> single continuous ₹10 fare
+    p_int = tmp_path / "net_internal.json"
+    p_int.write_text(json.dumps(build_fixture(True)), encoding="utf-8")
+    net_int = TransitNetwork(str(p_int))
+    graph_int = build_multimodal_graph_from_network(net_int)
+    t_edge = next(e for e in graph_int.get_edges("metro_x1") if e.to_node == "metro_x2")
+    assert t_edge.metadata.get("internal_metro_transfer") is True
+    eng_int = MultimodalRoutingEngine(net_int, stop_lookup=fixed_stop_lookup(net_int))
+    resp_int = eng_int.plan_journey(PlanRequest(
+        origin=Location(lat=12.9100, lon=77.6000, name="A"),
+        destination=Location(lat=12.9232, lon=77.6004, name="B"),
+        allowed_modes=[TransportMode.WALK, TransportMode.METRO],
+        objective=RoutingObjective.LOWEST_COST,
+    ))
+    j_int = next(j for j in resp_int.journeys if TransportMode.METRO in j.modes_used)
+    assert {l.route_id for l in j_int.legs if l.route_id} == {"metro_yellow_northbound", "metro_pink_northbound"}
+    assert j_int.estimated_fare_inr == 10.0
+    assert j_int.estimated_fare_inr == pytest.approx(sum(l.estimated_fare_inr for l in j_int.legs), abs=0.05)
+
+    # Verify SQLite and SQL generator preserve internal_metro_transfer=True
+    repo = SpatialDatabaseRepository(db_path=str(tmp_path / "internal.db"))
+    repo.seed_from_json(str(p_int))
+    with repo.get_connection() as conn:
+        flags = [r[0] for r in conn.execute("SELECT internal_metro_transfer FROM transfer_edges;").fetchall()]
+        assert flags == [1, 1]
+    assert "TRUE, TRUE)" in render_sql(build_fixture(True))
+
+    # Case 2: internal_metro_transfer = False -> two separate ₹10 metro entries = ₹20
+    p_ext = tmp_path / "net_external.json"
+    p_ext.write_text(json.dumps(build_fixture(False)), encoding="utf-8")
+    net_ext = TransitNetwork(str(p_ext))
+    eng_ext = MultimodalRoutingEngine(net_ext, stop_lookup=fixed_stop_lookup(net_ext))
+    resp_ext = eng_ext.plan_journey(PlanRequest(
+        origin=Location(lat=12.9100, lon=77.6000, name="A"),
+        destination=Location(lat=12.9232, lon=77.6004, name="B"),
+        allowed_modes=[TransportMode.WALK, TransportMode.METRO],
+        objective=RoutingObjective.LOWEST_COST,
+    ))
+    j_ext = next(j for j in resp_ext.journeys if TransportMode.METRO in j.modes_used)
+    assert {l.route_id for l in j_ext.legs if l.route_id} == {"metro_yellow_northbound", "metro_pink_northbound"}
+    assert j_ext.estimated_fare_inr == 20.0
+    assert j_ext.estimated_fare_inr == pytest.approx(sum(l.estimated_fare_inr for l in j_ext.legs), abs=0.05)
+
+    # Case 3: internal_metro_transfer = True on metro<->bus must be rejected everywhere
+    bad_data = build_fixture(True, second_pair_mode="bus")
+    p_bad = tmp_path / "net_bad.json"
+    p_bad.write_text(json.dumps(bad_data), encoding="utf-8")
+    with pytest.raises(ValueError, match="metro stops"):
+        build_multimodal_graph_from_network(TransitNetwork(str(p_bad)))
+    with pytest.raises(ValueError, match="metro stops"):
+        SpatialDatabaseRepository(db_path=str(tmp_path / "bad.db")).seed_from_json(str(p_bad))
+    with pytest.raises(ValueError, match="metro stops"):
+        render_sql(bad_data)
+

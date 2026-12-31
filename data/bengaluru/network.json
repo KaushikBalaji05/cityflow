@@ -1000,6 +1000,8 @@
   "transit_routes": [
     {
       "id": "metro_purple_eastbound",
+      "short_name": "Purple",
+      "direction": "eastbound",
       "name": "Namma Metro Purple Line (Eastbound)",
       "mode": "metro",
       "agency": "BMRCL",
@@ -1065,6 +1067,8 @@
     },
     {
       "id": "metro_purple_westbound",
+      "short_name": "Purple",
+      "direction": "westbound",
       "name": "Namma Metro Purple Line (Westbound)",
       "mode": "metro",
       "agency": "BMRCL",
@@ -1130,6 +1134,8 @@
     },
     {
       "id": "metro_green_southbound",
+      "short_name": "Green",
+      "direction": "southbound",
       "name": "Namma Metro Green Line (Southbound)",
       "mode": "metro",
       "agency": "BMRCL",
@@ -1187,6 +1193,8 @@
     },
     {
       "id": "metro_green_northbound",
+      "short_name": "Green",
+      "direction": "northbound",
       "name": "Namma Metro Green Line (Northbound)",
       "mode": "metro",
       "agency": "BMRCL",
@@ -1244,6 +1252,8 @@
     },
     {
       "id": "bmtc_500d_southbound",
+      "short_name": "500-D",
+      "direction": "southbound",
       "name": "BMTC Route 500-D (Hebbal to Silk Board)",
       "mode": "bus",
       "agency": "BMTC",
@@ -1281,6 +1291,8 @@
     },
     {
       "id": "bmtc_500d_northbound",
+      "short_name": "500-D",
+      "direction": "northbound",
       "name": "BMTC Route 500-D (Silk Board to Hebbal)",
       "mode": "bus",
       "agency": "BMTC",
@@ -1318,6 +1330,8 @@
     },
     {
       "id": "bmtc_335e_eastbound",
+      "short_name": "335-E",
+      "direction": "eastbound",
       "name": "BMTC Route 335-E (Majestic to Whitefield)",
       "mode": "bus",
       "agency": "BMTC",
@@ -1361,6 +1375,8 @@
     },
     {
       "id": "bmtc_335e_westbound",
+      "short_name": "335-E",
+      "direction": "westbound",
       "name": "BMTC Route 335-E (Whitefield to Majestic)",
       "mode": "bus",
       "agency": "BMTC",
@@ -1404,6 +1420,8 @@
     },
     {
       "id": "bmtc_201_eastbound",
+      "short_name": "201",
+      "direction": "eastbound",
       "name": "BMTC Route 201 (Banashankari to Indiranagar)",
       "mode": "bus",
       "agency": "BMTC",
@@ -1433,6 +1451,8 @@
     },
     {
       "id": "bmtc_201_westbound",
+      "short_name": "201",
+      "direction": "westbound",
       "name": "BMTC Route 201 (Indiranagar to Banashankari)",
       "mode": "bus",
       "agency": "BMTC",
@@ -1462,6 +1482,8 @@
     },
     {
       "id": "bmtc_365_southbound",
+      "short_name": "365",
+      "direction": "southbound",
       "name": "BMTC Route 365 (Majestic to Jayadeva)",
       "mode": "bus",
       "agency": "BMTC",
@@ -1479,6 +1501,8 @@
     },
     {
       "id": "bmtc_365_northbound",
+      "short_name": "365",
+      "direction": "northbound",
       "name": "BMTC Route 365 (Jayadeva to Majestic)",
       "mode": "bus",
       "agency": "BMTC",

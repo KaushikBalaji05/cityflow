@@ -1,8 +1,12 @@
-"""Generate idempotent PostGIS migration 005 directly from canonical data/bengaluru/network.json."""
+"""Generate idempotent Stage 3 PostGIS migration 006+ directly from canonical data/bengaluru/network.json.
+
+Historical migrations 001-005 are frozen and must not be rewritten by this tool.
+"""
+import argparse
 import json
 import math
 from pathlib import Path
-from typing import Any, Dict
+from typing import Any, Dict, Optional
 
 
 def haversine_meters(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
@@ -31,7 +35,29 @@ def segment_base_fare(fare_tier: str) -> float:
     return 2.5
 
 
-def render_sql(data: Dict[str, Any]) -> str:
+def resolve_internal_metro_transfer(edge: Dict[str, Any], stop_map: Dict[str, Dict[str, Any]]) -> bool:
+    raw_meta = edge.get("metadata") or {}
+    flag_top = edge.get("internal_metro_transfer")
+    flag_meta = raw_meta.get("internal_metro_transfer")
+    if flag_top is not None and not isinstance(flag_top, bool):
+        raise ValueError(f"Transfer {edge['from_stop']}->{edge['to_stop']} internal_metro_transfer must be boolean")
+    if flag_meta is not None and not isinstance(flag_meta, bool):
+        raise ValueError(f"Transfer {edge['from_stop']}->{edge['to_stop']} metadata.internal_metro_transfer must be boolean")
+    if flag_top is False and flag_meta is True:
+        raise ValueError(f"Conflicting internal_metro_transfer flags on {edge['from_stop']}->{edge['to_stop']}")
+    is_internal = bool(flag_top is True or flag_meta is True)
+    if is_internal:
+        u_mode = stop_map.get(edge["from_stop"], {}).get("mode")
+        v_mode = stop_map.get(edge["to_stop"], {}).get("mode")
+        if u_mode != "metro" or v_mode != "metro":
+            raise ValueError(
+                f"internal_metro_transfer=True is only allowed between metro stops "
+                f"({edge['from_stop']}:{u_mode} -> {edge['to_stop']}:{v_mode})"
+            )
+    return is_internal
+
+
+def render_sql(data: Dict[str, Any], migration_label: str = "006: Stage 3 Schema Prep & Canonical Sync") -> str:
     stops = data.get("stops", [])
     routes = data.get("transit_routes", [])
     transfers = data.get("transfer_edges", [])
@@ -39,22 +65,28 @@ def render_sql(data: Dict[str, Any]) -> str:
 
     lines = [
         "-- =====================================================================",
-        "-- CityFlow Database Migration 005: Sync Canonical Bengaluru Network",
+        f"-- CityFlow Database Migration {migration_label}",
         "-- Generated deterministically from data/bengaluru/network.json",
         "-- via backend/scripts/sync_network_sql.py (do not edit by hand).",
-        "-- Migrations 001-004 are preserved untouched. No explicit BEGIN/COMMIT is",
-        "-- embedded so this script matches 001-004 and works cleanly inside psycopg",
-        "-- transactions (test_geocoding_routing.py) and `psql -v ON_ERROR_STOP=1 -1`.",
+        "-- Migrations 001-005 are preserved untouched as historical snapshots.",
+        "-- No explicit BEGIN/COMMIT is embedded so this script matches 001-005",
+        "-- and works cleanly inside psycopg transactions and `psql -1`.",
         "-- Steps:",
-        "--   0. Widen transit_segments.id VARCHAR(64) -> VARCHAR(128) safely.",
+        "--   0. Additive Stage 3 schema updates (idempotent for fresh & existing DBs).",
         "--   1-4. Idempotent upserts for canonical stops, routes, segments, transfers.",
         "--   5. Delete obsolete transit_segments belonging ONLY to the canonical",
         "--      routes being synchronized (never touches unrelated routes/rows).",
         "-- =====================================================================",
         "",
-        "-- 0. Schema compatibility: canonical segment IDs reach 72 chars",
+        "-- 0. Additive schema updates (safe on fresh DBs after 001-005 and re-runs)",
+        "ALTER TABLE transit_routes",
+        "    ADD COLUMN IF NOT EXISTS direction VARCHAR(32);",
         "ALTER TABLE transit_segments",
         "    ALTER COLUMN id TYPE VARCHAR(128);",
+        "ALTER TABLE transfer_edges",
+        "    ALTER COLUMN id TYPE VARCHAR(128);",
+        "ALTER TABLE transfer_edges",
+        "    ADD COLUMN IF NOT EXISTS internal_metro_transfer BOOLEAN NOT NULL DEFAULT FALSE;",
         "",
         f"-- 1. Transit Stops ({len(stops)})",
         "INSERT INTO transit_stops (id, name, mode, line_name, location, is_transfer_hub) VALUES",
@@ -77,14 +109,17 @@ def render_sql(data: Dict[str, Any]) -> str:
         "    is_transfer_hub = EXCLUDED.is_transfer_hub;",
         "",
         f"-- 2. Transit Routes ({len(routes)})",
-        "INSERT INTO transit_routes (id, short_name, long_name, mode, agency, fare_tier, headway_seconds) VALUES",
+        "INSERT INTO transit_routes (id, short_name, direction, long_name, mode, agency, fare_tier, headway_seconds) VALUES",
     ])
 
     route_rows = []
     for r in routes:
-        short_name = r.get("short_name", r["id"][:16])
+        short_name = r.get("short_name")
+        if not isinstance(short_name, str) or not short_name.strip():
+            raise ValueError(f"Route {r['id']!r} is missing explicit short_name")
+        direction: Optional[str] = r.get("direction")
         route_rows.append(
-            f"({sql_str(r['id'])}, {sql_str(short_name)}, {sql_str(r['name'])}, "
+            f"({sql_str(r['id'])}, {sql_str(short_name.strip())}, {sql_str(direction)}, {sql_str(r['name'])}, "
             f"{sql_str(r['mode'])}, {sql_str(r['agency'])}, {sql_str(r['fare_tier'])}, "
             f"{int(r['headway_seconds'])})"
         )
@@ -92,6 +127,7 @@ def render_sql(data: Dict[str, Any]) -> str:
     lines.extend([
         "ON CONFLICT (id) DO UPDATE SET",
         "    short_name = EXCLUDED.short_name,",
+        "    direction = EXCLUDED.direction,",
         "    long_name = EXCLUDED.long_name,",
         "    mode = EXCLUDED.mode,",
         "    agency = EXCLUDED.agency,",
@@ -132,16 +168,17 @@ def render_sql(data: Dict[str, Any]) -> str:
         "    base_fare = EXCLUDED.base_fare;",
         "",
         f"-- 4. Transfer Edges ({len(transfers)})",
-        "INSERT INTO transfer_edges (id, from_stop_id, to_stop_id, walking_distance_meters, walking_duration_sec, is_same_station) VALUES",
+        "INSERT INTO transfer_edges (id, from_stop_id, to_stop_id, walking_distance_meters, walking_duration_sec, is_same_station, internal_metro_transfer) VALUES",
     ])
 
     transfer_rows = []
     for t in transfers:
         tid = f"trans_{t['from_stop']}_{t['to_stop']}"
+        is_internal = resolve_internal_metro_transfer(t, stop_map)
         transfer_rows.append(
             f"({sql_str(tid)}, {sql_str(t['from_stop'])}, {sql_str(t['to_stop'])}, "
             f"{float(t['distance_meters']):.2f}, {int(t['walking_duration_sec'])}, "
-            f"{sql_bool(t.get('is_same_station', False))})"
+            f"{sql_bool(t.get('is_same_station', False))}, {sql_bool(is_internal)})"
         )
     lines.append(",\n".join(transfer_rows))
     lines.extend([
@@ -150,7 +187,8 @@ def render_sql(data: Dict[str, Any]) -> str:
         "    to_stop_id = EXCLUDED.to_stop_id,",
         "    walking_distance_meters = EXCLUDED.walking_distance_meters,",
         "    walking_duration_sec = EXCLUDED.walking_duration_sec,",
-        "    is_same_station = EXCLUDED.is_same_station;",
+        "    is_same_station = EXCLUDED.is_same_station,",
+        "    internal_metro_transfer = EXCLUDED.internal_metro_transfer;",
         "",
         "-- 5. Remove obsolete segments ONLY for the canonical routes synced above.",
         "--    Unrelated routes and their segments are never modified or deleted.",
@@ -168,13 +206,30 @@ def render_sql(data: Dict[str, Any]) -> str:
 
 def main() -> None:
     repo_root = Path(__file__).resolve().parents[2]
-    network_path = repo_root / "data" / "bengaluru" / "network.json"
-    out_path = repo_root / "backend" / "migrations" / "005_sync_canonical_network.sql"
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--network",
+        type=Path,
+        default=repo_root / "data" / "bengaluru" / "network.json",
+    )
+    parser.add_argument(
+        "--output",
+        type=Path,
+        default=repo_root / "backend" / "migrations" / "006_stage3_schema_prep.sql",
+    )
+    parser.add_argument(
+        "--label",
+        default="006: Stage 3 Schema Prep & Canonical Sync",
+    )
+    args = parser.parse_args()
 
-    data = json.loads(network_path.read_text(encoding="utf-8"))
-    sql = render_sql(data)
-    out_path.write_text(sql, encoding="utf-8")
-    print(f"Wrote {out_path} ({len(sql)} bytes)")
+    if args.output.name.startswith(("001_", "002_", "003_", "004_", "005_")):
+        raise ValueError(f"Refusing to overwrite frozen historical migration: {args.output.name}")
+
+    data = json.loads(args.network.read_text(encoding="utf-8"))
+    sql = render_sql(data, migration_label=args.label)
+    args.output.write_text(sql, encoding="utf-8")
+    print(f"Wrote {args.output} ({len(sql)} bytes)")
 
 
 if __name__ == "__main__":

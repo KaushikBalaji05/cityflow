@@ -17,7 +17,9 @@ Thresholds are intentionally configurable constants at the top of this module:
 """
 import json
 import math
+import random
 import re
+import sqlite3
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -26,13 +28,18 @@ import pytest
 from app.core.config import settings
 from app.db.repository import SpatialDatabaseRepository
 from app.routing.graph import TransitNetwork, haversine_distance_meters
-from app.routing.graph_builder import build_multimodal_graph_from_network
+from app.routing.graph_builder import (
+    AUTO_TRANSFER_MAX_METERS,
+    build_multimodal_graph_from_network,
+    find_auto_transfer_pairs,
+)
 from scripts.sync_network_sql import render_sql
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 NETWORK_PATH = Path(settings.NETWORK_DATA_PATH)
 MIGRATION_001_PATH = REPO_ROOT / "backend" / "migrations" / "001_create_spatial_schema.sql"
 MIGRATION_005_PATH = REPO_ROOT / "backend" / "migrations" / "005_sync_canonical_network.sql"
+MIGRATION_006_PATH = REPO_ROOT / "backend" / "migrations" / "006_stage3_schema_prep.sql"
 
 BENGALURU_BOUNDS = (12.70, 13.27, 77.35, 77.90)  # min_lat, max_lat, min_lon, max_lon
 METRO_SPEED_KMH = (12.0, 70.0)
@@ -173,7 +180,6 @@ def test_expected_metro_sequences_and_direction_symmetry(network_data):
             f"Travel-time asymmetry: {fwd}/{rev}"
         )
 
-
 def test_transfer_edges_plausible_symmetric_and_well_typed(network_data, stops_by_id):
     transfers = network_data["transfer_edges"]
     assert transfers, "Expected explicit transfer edges"
@@ -212,7 +218,8 @@ def test_transfer_edges_plausible_symmetric_and_well_typed(network_data, stops_b
 def _parse_effective_varchar_limits():
     """
     Parses VARCHAR(n) column limits from 001_create_spatial_schema.sql and applies
-    any ALTER TABLE ... ALTER COLUMN ... TYPE VARCHAR(n) widenings in migration 005.
+    any ALTER TABLE ... ALTER COLUMN ... TYPE VARCHAR(n) or ADD COLUMN ... VARCHAR(n)
+    changes across migrations 005 and 006.
     """
     sql_001 = MIGRATION_001_PATH.read_text(encoding="utf-8")
     limits = {}
@@ -230,30 +237,69 @@ def _parse_effective_varchar_limits():
             if m_col:
                 limits[(current_table, m_col.group(1))] = int(m_col.group(2))
 
-    sql_005 = MIGRATION_005_PATH.read_text(encoding="utf-8")
-    for m_alt in re.finditer(
-        r"ALTER TABLE\s+(\w+)\s+ALTER COLUMN\s+(\w+)\s+TYPE\s+VARCHAR\((\d+)\)",
-        sql_005,
-        re.I | re.S,
-    ):
-        limits[(m_alt.group(1), m_alt.group(2))] = int(m_alt.group(3))
+    for mig_path in (MIGRATION_005_PATH, MIGRATION_006_PATH):
+        sql = mig_path.read_text(encoding="utf-8")
+        for m_alt in re.finditer(
+            r"ALTER TABLE\s+(\w+)\s+ALTER COLUMN\s+(\w+)\s+TYPE\s+VARCHAR\((\d+)\)",
+            sql,
+            re.I | re.S,
+        ):
+            limits[(m_alt.group(1), m_alt.group(2))] = int(m_alt.group(3))
+        for m_add in re.finditer(
+            r"ALTER TABLE\s+(\w+)\s+ADD COLUMN\s+(?:IF NOT EXISTS\s+)?(\w+)\s+VARCHAR\((\d+)\)",
+            sql,
+            re.I | re.S,
+        ):
+            limits[(m_add.group(1), m_add.group(2))] = int(m_add.group(3))
     return limits
 
 
-def test_migration_005_matches_canonical_network_json(network_data):
-    assert MIGRATION_005_PATH.exists(), "Migration 005 must exist"
+def test_routes_have_explicit_short_name_and_direction(network_data):
+    valid_directions = {"eastbound", "westbound", "southbound", "northbound"}
+    for r in network_data["transit_routes"]:
+        short_name = r.get("short_name")
+        direction = r.get("direction")
+        assert isinstance(short_name, str) and short_name.strip(), f"Missing short_name on {r['id']}"
+        assert short_name != r["id"][:16], f"Truncated short_name on {r['id']}: {short_name}"
+        assert direction in valid_directions, f"Invalid direction on {r['id']}: {direction}"
+        if r["mode"] == "bus":
+            assert not any(d in short_name.lower() for d in valid_directions), (
+                f"BMTC short_name should be bare route number without direction: {short_name}"
+            )
+        else:
+            assert short_name in ("Purple", "Green"), f"Unexpected metro short_name: {short_name}"
+
+
+def test_migration_005_frozen_and_006_matches_canonical_network_json(network_data):
+    # Historical migration 005 stays preserved untouched as the Stage 2 snapshot.
+    assert MIGRATION_005_PATH.exists(), "Historical migration 005 must remain present"
+    sql_005 = MIGRATION_005_PATH.read_text(encoding="utf-8")
+    assert not re.search(r"^\s*(BEGIN|COMMIT)\s*;", sql_005, re.I | re.M)
+    assert "ALTER TABLE transit_segments" in sql_005
+    assert "TRUNCATE" not in sql_005.upper()
+
+    # Active canonical sync target is migration 006.
+    assert MIGRATION_006_PATH.exists(), "Migration 006 must exist"
     expected_sql = render_sql(network_data)
-    actual_sql = MIGRATION_005_PATH.read_text(encoding="utf-8")
+    actual_sql = MIGRATION_006_PATH.read_text(encoding="utf-8")
     assert actual_sql == expected_sql, (
-        "005_sync_canonical_network.sql is out of sync with data/bengaluru/network.json; "
+        "006_stage3_schema_prep.sql is out of sync with data/bengaluru/network.json; "
         "re-run backend/scripts/sync_network_sql.py"
     )
     assert actual_sql.lstrip().startswith("--")
-    # Must match migrations 001-004: no explicit BEGIN/COMMIT so psycopg and `psql -1`
-    # control transaction boundaries cleanly without nested-transaction warnings.
     assert not re.search(r"^\s*(BEGIN|COMMIT)\s*;", actual_sql, re.I | re.M)
     assert re.search(
-        r"ALTER TABLE\s+transit_segments\s+ALTER COLUMN\s+id\s+TYPE\s+VARCHAR\(128\);",
+        r"ALTER TABLE\s+transit_routes\s+ADD COLUMN IF NOT EXISTS\s+direction\s+VARCHAR\(32\);",
+        actual_sql,
+        re.I | re.S,
+    )
+    assert re.search(
+        r"ALTER TABLE\s+transfer_edges\s+ALTER COLUMN\s+id\s+TYPE\s+VARCHAR\(128\);",
+        actual_sql,
+        re.I | re.S,
+    )
+    assert re.search(
+        r"ALTER TABLE\s+transfer_edges\s+ADD COLUMN IF NOT EXISTS\s+internal_metro_transfer\s+BOOLEAN\s+NOT NULL\s+DEFAULT\s+FALSE;",
         actual_sql,
         re.I | re.S,
     )
@@ -269,13 +315,15 @@ def test_migration_005_matches_canonical_network_json(network_data):
     assert "AND id NOT IN (" in del_stmt
 
 
-def test_migration_005_respects_postgres_schema_constraints(network_data, stops_by_id):
+def test_migration_006_respects_postgres_schema_constraints(network_data, stops_by_id):
     """
     Validates generated IDs, strings, PK uniqueness, and FK references against the
-    effective PostgreSQL VARCHAR(n) limits from migrations 001 + 005 (no Docker needed).
+    effective PostgreSQL VARCHAR(n) limits from migrations 001 + 005 + 006 (no Docker needed).
     """
     limits = _parse_effective_varchar_limits()
     assert limits[("transit_segments", "id")] == 128
+    assert limits[("transfer_edges", "id")] == 128
+    assert limits[("transit_routes", "direction")] == 32
 
     stops = network_data["stops"]
     routes = network_data["transit_routes"]
@@ -296,9 +344,10 @@ def test_migration_005_respects_postgres_schema_constraints(network_data, stops_
     for r in routes:
         assert r["id"] not in route_ids, f"Duplicate route PK: {r['id']}"
         route_ids.add(r["id"])
-        short_name = r.get("short_name", r["id"][:16])
+        short_name = r["short_name"]
         assert len(r["id"]) <= limits[("transit_routes", "id")]
         assert len(short_name) <= limits[("transit_routes", "short_name")]
+        assert len(r["direction"]) <= limits[("transit_routes", "direction")]
         assert len(r["name"]) <= limits[("transit_routes", "long_name")]
         assert len(r["mode"]) <= limits[("transit_routes", "mode")]
         assert len(r["agency"]) <= limits[("transit_routes", "agency")]
@@ -325,11 +374,18 @@ def test_migration_005_respects_postgres_schema_constraints(network_data, stops_
         transfer_ids.add(tid)
         assert len(tid) <= limits[("transfer_edges", "id")]
         assert t["from_stop"] in stops_by_id and t["to_stop"] in stops_by_id
+        is_internal = bool(
+            t.get("internal_metro_transfer") is True
+            or (t.get("metadata") or {}).get("internal_metro_transfer") is True
+        )
+        if is_internal:
+            assert stops_by_id[t["from_stop"]]["mode"] == "metro"
+            assert stops_by_id[t["to_stop"]]["mode"] == "metro"
 
 
-def test_migration_005_stale_segment_cleanup_is_scoped_and_idempotent(network_data, tmp_path):
+def test_migration_006_stale_segment_cleanup_is_scoped_and_idempotent(network_data, tmp_path):
     """
-    Executes the exact scoped DELETE clause from migration 005 against SQLite to prove:
+    Executes the exact scoped DELETE clause from migration 006 against SQLite to prove:
     - Obsolete segments on canonical routes (e.g., old KR Puram -> ITPL) are removed.
     - Unrelated custom routes and their segments are preserved untouched.
     - Running the cleanup a second time removes 0 rows (idempotent).
@@ -338,8 +394,8 @@ def test_migration_005_stale_segment_cleanup_is_scoped_and_idempotent(network_da
     repo = SpatialDatabaseRepository(db_path=str(db_path))
     repo.seed_from_json(str(NETWORK_PATH))
 
-    sql_005 = MIGRATION_005_PATH.read_text(encoding="utf-8")
-    del_stmt = re.search(r"DELETE\s+FROM\s+transit_segments\s+WHERE[^;]+;", sql_005, re.I | re.S).group(0)
+    sql_006 = MIGRATION_006_PATH.read_text(encoding="utf-8")
+    del_stmt = re.search(r"DELETE\s+FROM\s+transit_segments\s+WHERE[^;]+;", sql_006, re.I | re.S).group(0)
 
     expected_canonical_segs = sum(len(r["stops"]) - 1 for r in network_data["transit_routes"])
 
@@ -351,8 +407,8 @@ def test_migration_005_stale_segment_cleanup_is_scoped_and_idempotent(network_da
         )
         # Insert an unrelated non-canonical route and segment
         conn.execute(
-            "INSERT INTO transit_routes (id, short_name, long_name, mode, agency, fare_tier, headway_seconds) VALUES (?, ?, ?, ?, ?, ?, ?);",
-            ("custom_feeder_99", "CF-99", "Custom Unrelated Feeder", "bus", "BMTC", "ordinary", 600),
+            "INSERT INTO transit_routes (id, short_name, direction, long_name, mode, agency, fare_tier, headway_seconds) VALUES (?, ?, ?, ?, ?, ?, ?, ?);",
+            ("custom_feeder_99", "CF-99", "eastbound", "Custom Unrelated Feeder", "bus", "BMTC", "ordinary", 600),
         )
         conn.execute(
             "INSERT INTO transit_segments VALUES (?, ?, ?, ?, ?, ?, ?, ?);",
@@ -397,6 +453,7 @@ def test_auto_generated_transfers_are_valid_symmetric_and_non_duplicate(network_
             pair = (e.from_node, e.to_node)
             if e.edge_id.startswith("auto_transfer_"):
                 assert pair not in auto_edges, f"Duplicate auto transfer: {pair}"
+                assert e.metadata.get("internal_metro_transfer") is not True
                 auto_edges[pair] = e
             else:
                 assert pair not in explicit_pairs, f"Duplicate explicit transfer: {pair}"
@@ -458,3 +515,137 @@ def test_sqlite_seed_uses_real_distances_and_is_idempotent(network_data, stops_b
             u, v = stops_by_id[row["from_stop_id"]], stops_by_id[row["to_stop_id"]]
             expected_m = round(haversine_distance_meters(u["lat"], u["lon"], v["lat"], v["lon"]), 2)
             assert row["distance_meters"] == pytest.approx(expected_m, abs=0.05)
+
+        # Routes must store explicit short_name and direction (no truncated IDs)
+        route_rows = {
+            r["id"]: (r["short_name"], r["direction"])
+            for r in conn.execute("SELECT id, short_name, direction FROM transit_routes;").fetchall()
+        }
+        for r in network_data["transit_routes"]:
+            assert route_rows[r["id"]] == (r["short_name"], r["direction"])
+
+        # Transfer edges must include internal_metro_transfer column defaulting to 0
+        t_rows = conn.execute("SELECT internal_metro_transfer FROM transfer_edges;").fetchall()
+        assert len(t_rows) == len(network_data["transfer_edges"])
+        assert all(r["internal_metro_transfer"] == 0 for r in t_rows)
+
+
+def test_sqlite_legacy_schema_upgrades_additively(tmp_path):
+    """
+    Opens a pre-Stage-3 SQLite database lacking direction and internal_metro_transfer
+    columns and verifies SpatialDatabaseRepository upgrades it without data loss.
+    """
+    db_path = tmp_path / "legacy_pre_stage3.db"
+    conn = sqlite3.connect(str(db_path))
+    conn.execute(
+        """
+        CREATE TABLE transit_routes (
+            id TEXT PRIMARY KEY,
+            short_name TEXT NOT NULL,
+            long_name TEXT NOT NULL,
+            mode TEXT NOT NULL,
+            agency TEXT NOT NULL,
+            fare_tier TEXT NOT NULL,
+            headway_seconds INTEGER NOT NULL DEFAULT 360,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
+        """
+    )
+    conn.execute(
+        """
+        CREATE TABLE transfer_edges (
+            id TEXT PRIMARY KEY,
+            from_stop_id TEXT NOT NULL,
+            to_stop_id TEXT NOT NULL,
+            walking_distance_meters REAL NOT NULL,
+            walking_duration_sec INTEGER NOT NULL,
+            is_same_station INTEGER DEFAULT 0
+        );
+        """
+    )
+    conn.execute(
+        "INSERT INTO transit_routes (id, short_name, long_name, mode, agency, fare_tier, headway_seconds) VALUES (?, ?, ?, ?, ?, ?, ?);",
+        ("custom_route", "CR-1", "Legacy Custom Route", "bus", "BMTC", "ordinary", 600),
+    )
+    conn.commit()
+    conn.close()
+
+    repo = SpatialDatabaseRepository(db_path=str(db_path))
+    with repo.get_connection() as conn:
+        r_cols = {r[1] for r in conn.execute("PRAGMA table_info(transit_routes);").fetchall()}
+        t_cols = {r[1] for r in conn.execute("PRAGMA table_info(transfer_edges);").fetchall()}
+        assert "direction" in r_cols
+        assert "internal_metro_transfer" in t_cols
+        row = conn.execute("SELECT short_name, direction FROM transit_routes WHERE id='custom_route';").fetchone()
+        assert row["short_name"] == "CR-1"
+        assert row["direction"] is None
+
+
+def _brute_force_auto_pairs(stop_items, threshold_m=AUTO_TRANSFER_MAX_METERS):
+    out = []
+    for i in range(len(stop_items)):
+        s1 = stop_items[i]
+        h1 = bool(s1.get("transfer_hub"))
+        for j in range(i + 1, len(stop_items)):
+            s2 = stop_items[j]
+            if s1["mode"] != s2["mode"] or h1 or s2.get("transfer_hub"):
+                d = haversine_distance_meters(s1["lat"], s1["lon"], s2["lat"], s2["lon"])
+                if d <= threshold_m:
+                    out.append((s1["id"], s2["id"], d))
+    return out
+
+
+def test_spatial_grid_auto_transfers_match_brute_force_and_are_deterministic(network_data):
+    # 1. Canonical 84-stop dataset
+    real_grid = [(u["id"], v["id"], d) for u, v, d in find_auto_transfer_pairs(network_data["stops"])]
+    real_bf = _brute_force_auto_pairs(network_data["stops"])
+    assert real_grid == real_bf
+
+    # 2. Edge-boundary cases directly straddling grid cell lines (lat and lon)
+    lat_step = AUTO_TRANSFER_MAX_METERS / 110500.0
+    lon_step = AUTO_TRANSFER_MAX_METERS / (111000.0 * math.cos(math.radians(13.0)))
+    boundary_lat = 4096 * lat_step
+    boundary_lon = 24000 * lon_step
+    boundary_stops = [
+        {"id": "m_lat_a", "mode": "metro", "lat": boundary_lat - 0.00001, "lon": boundary_lon, "transfer_hub": False},
+        {"id": "b_lat_in", "mode": "bus", "lat": boundary_lat + 0.00310, "lon": boundary_lon, "transfer_hub": False},
+        {"id": "b_lat_out", "mode": "bus", "lat": boundary_lat + 0.00330, "lon": boundary_lon, "transfer_hub": False},
+        {"id": "m_lon_a", "mode": "metro", "lat": boundary_lat + 0.05, "lon": boundary_lon - 0.00001, "transfer_hub": False},
+        {"id": "b_lon_in", "mode": "bus", "lat": boundary_lat + 0.05, "lon": boundary_lon + 0.00315, "transfer_hub": False},
+        {"id": "b_lon_out", "mode": "bus", "lat": boundary_lat + 0.05, "lon": boundary_lon + 0.00340, "transfer_hub": False},
+        # Same-mode non-hub pair close together must NOT auto-link
+        {"id": "b_same_1", "mode": "bus", "lat": 12.95, "lon": 77.60, "transfer_hub": False},
+        {"id": "b_same_2", "mode": "bus", "lat": 12.9505, "lon": 77.6005, "transfer_hub": False},
+    ]
+    assert [(u["id"], v["id"], d) for u, v, d in find_auto_transfer_pairs(boundary_stops)] == _brute_force_auto_pairs(boundary_stops)
+
+    # 3. Dense cluster inside a single cell (all 20 stops within ~100 m)
+    cluster_stops = [
+        {
+            "id": f"c_{i}",
+            "mode": "metro" if i % 2 == 0 else "bus",
+            "lat": 12.9756 + (i % 5) * 0.00015,
+            "lon": 77.5728 + (i // 5) * 0.00015,
+            "transfer_hub": (i % 7 == 0),
+        }
+        for i in range(20)
+    ]
+    c_grid = [(u["id"], v["id"], d) for u, v, d in find_auto_transfer_pairs(cluster_stops)]
+    assert c_grid == _brute_force_auto_pairs(cluster_stops)
+    # Repeat call yields identical order (deterministic)
+    assert c_grid == [(u["id"], v["id"], d) for u, v, d in find_auto_transfer_pairs(cluster_stops)]
+
+    # 4. Random coordinates across Bengaluru bounds (multiple seeds)
+    for seed in (7, 42, 99):
+        rng = random.Random(seed)
+        rand_stops = [
+            {
+                "id": f"r_{i}",
+                "mode": "metro" if i % 8 == 0 else "bus",
+                "lat": rng.uniform(12.80, 13.15),
+                "lon": rng.uniform(77.45, 77.80),
+                "transfer_hub": (i % 15 == 0),
+            }
+            for i in range(250)
+        ]
+        assert [(u["id"], v["id"], d) for u, v, d in find_auto_transfer_pairs(rand_stops)] == _brute_force_auto_pairs(rand_stops)

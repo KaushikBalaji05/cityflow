@@ -6,7 +6,10 @@ from app.routing.engine import MultimodalRoutingEngine
 from app.routing.fares import (
     BMRCL_PROPOSED_SLABS_FEB_2026_ON_HOLD,
     BMRCL_SLABS_FEB_2025,
+    BMTC_ORDINARY_SLABS_NOV_2026,
+    BMTC_VAJRA_SLABS_NOV_2026,
     calculate_bmrcl_fare,
+    calculate_bmtc_fare,
 )
 from app.routing.graph import TransitNetwork
 from app.routing.multimodal_graph import (
@@ -403,3 +406,326 @@ def test_four_line_metro_interchanges_and_three_transfer_journey():
     # Single continuous BMRCL fare for ~17.3 km -> ₹70 or ₹80 slab (definitely NOT ₹120+)
     metro_dist = sum(l.distance_meters for l in j_4.legs if l.mode == TransportMode.METRO)
     assert j_4.estimated_fare_inr == calculate_bmrcl_fare(metro_dist)
+
+
+# ---------------------------------------------------------------------------
+# BMTC distance-based fare tests (GSO No. 832 effective 2026-11-05)
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize(
+    "distance_m,expected_inr",
+    [
+        (0.0, 10.0),
+        (500.0, 10.0),
+        (2000.0, 10.0),
+        (2000.1, 18.0),
+        (4000.0, 18.0),
+        (4000.1, 25.0),
+        (6000.0, 25.0),
+        (6000.1, 30.0),
+        (8000.0, 30.0),
+        (8000.1, 35.0),
+        (14000.0, 35.0),
+        (14000.1, 38.0),
+        (24000.0, 38.0),
+        (24000.1, 40.0),
+        (34000.0, 40.0),
+        (34000.1, 42.0),
+        (40000.0, 42.0),
+        (40000.1, 45.0),
+        (60000.0, 45.0),
+    ],
+)
+def test_bmtc_ordinary_slabs_and_boundaries(distance_m, expected_inr):
+    assert calculate_bmtc_fare(distance_m, "bmtc_ordinary") == expected_inr
+
+
+@pytest.mark.parametrize(
+    "distance_m,expected_inr",
+    [
+        (0.0, 20.0),
+        (2000.0, 20.0),
+        (2000.1, 25.0),
+        (4000.0, 25.0),
+        (4000.1, 30.0),
+        (6000.0, 30.0),
+        (6000.1, 40.0),  # ₹35 is intentionally absent in Namma BMTC 2.0
+        (10000.0, 40.0),
+        (10000.1, 45.0),
+        (14000.0, 45.0),
+        (14000.1, 50.0),
+        (18000.0, 50.0),
+        (18000.1, 55.0),
+        (22000.0, 55.0),
+        (22000.1, 60.0),
+        (28000.0, 60.0),
+        (28000.1, 65.0),
+        (34000.0, 65.0),
+        (34000.1, 70.0),
+        (42000.0, 70.0),
+        (42000.1, 75.0),
+        (50000.0, 75.0),
+        (50000.1, 80.0),
+        (60000.0, 80.0),
+        (60000.1, 90.0),
+        (80000.0, 90.0),
+    ],
+)
+def test_bmtc_vajra_slabs_and_boundaries(distance_m, expected_inr):
+    assert calculate_bmtc_fare(distance_m, "bmtc_vajra") == expected_inr
+
+
+def test_bmtc_slabs_monotonic_and_validate_inputs():
+    for slabs, tier in (
+        (BMTC_ORDINARY_SLABS_NOV_2026, "bmtc_ordinary"),
+        (BMTC_VAJRA_SLABS_NOV_2026, "bmtc_vajra"),
+    ):
+        prev_u, prev_f = -1.0, 0.0
+        for upper, fare in slabs:
+            assert upper > prev_u
+            assert fare >= prev_f
+            prev_u, prev_f = upper, fare
+        for bad in (None, True, False, "1000", -1.0, float("nan"), float("inf")):
+            with pytest.raises(ValueError):
+                calculate_bmtc_fare(bad, tier)  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match="Unsupported BMTC fare tier"):
+        calculate_bmtc_fare(1000.0, "unknown_tier")
+
+
+@pytest.mark.parametrize("tier,expected_fare", [("bmtc_ordinary", 35.0), ("bmtc_vajra", 45.0)])
+def test_bmtc_same_physical_journey_invariant_to_graph_segmentation(tier, expected_fare):
+    """
+    A 12 km BMTC boarding represented as 1 edge vs 12 x 1 km edges must produce
+    the exact same slab fare (₹35 ordinary, ₹45 vajra) — NOT ₹2.50/₹7.00 per hop.
+    """
+    def run_with_hops(hops: int):
+        g = MultimodalGraph()
+        for i in range(hops + 1):
+            g.add_node(GraphNode(f"B{i}", f"B{i}", 12.97, 77.59 + i * 0.001, "bus"))
+        seg_dist = 12000.0 / hops
+        for i in range(hops):
+            g.add_edge(
+                GraphEdge(
+                    f"b_{i}", f"B{i}", f"B{i+1}", EdgeType.TRANSIT, "bus",
+                    distance_meters=seg_dist, base_duration_sec=int(1800 / hops),
+                    base_fare_inr=0.0, route_id="bmtc_test", headway_sec=0,
+                    metadata={"fare_tier": tier},
+                )
+            )
+        res = ParetoDijkstraRouter(g, transfer_penalty_sec=120).search("B0", f"B{hops}", 0, {"bus", "walk"})
+        assert len(res) == 1
+        return res[0].fare_inr, res[0].bus_dist_m
+
+    fare_1, dist_1 = run_with_hops(1)
+    fare_12, dist_12 = run_with_hops(12)
+    assert fare_1 == fare_12 == expected_fare
+    assert dist_1 == pytest.approx(dist_12, abs=1e-4)
+
+
+def test_bmtc_bus_to_bus_transfer_bills_separate_tickets():
+    """
+    Official BMTC rule: single tickets are point-to-point per boarding with NO free
+    bus-to-bus transfer. Two 1.5 km ordinary boardings = ₹10 + ₹10 = ₹20 (NOT ₹18 for 3 km).
+    """
+    g = MultimodalGraph()
+    for nid in ("O", "M", "D"):
+        g.add_node(GraphNode(nid, nid, 12.97, 77.59, "bus"))
+    g.add_edge(GraphEdge(
+        "r1_OM", "O", "M", EdgeType.TRANSIT, "bus", 1500.0, 200, 0.0,
+        route_id="bus_r1", metadata={"fare_tier": "bmtc_ordinary"},
+    ))
+    g.add_edge(GraphEdge(
+        "r2_MD", "M", "D", EdgeType.TRANSIT, "bus", 1500.0, 200, 0.0,
+        route_id="bus_r2", metadata={"fare_tier": "bmtc_ordinary"},
+    ))
+    res = ParetoDijkstraRouter(g, transfer_penalty_sec=120).search("O", "D", 0, {"bus", "walk"})
+    assert len(res) == 1
+    assert res[0].fare_inr == 20.0
+    assert res[0].transfers == 1
+
+
+def test_bmtc_pareto_dominance_distinguishes_active_bus_distance_within_same_slab():
+    """
+    Two states on the same BMTC ordinary route at node A both pay ₹10 right now, but:
+    - s1 (1900 m, t=99) crosses 2.0 km on the next 200 m edge -> ₹18
+    - s2 (500 m, t=100) stays under 2.0 km on the next 200 m edge -> ₹10
+    s1 must NOT prune s2 at node A!
+    """
+    g = MultimodalGraph()
+    for nid in ("O", "X", "A", "D"):
+        g.add_node(GraphNode(nid, nid, 12.97, 77.59, "bus"))
+
+    g.add_edge(GraphEdge("long_OA", "O", "A", EdgeType.TRANSIT, "bus", 1900.0, 99, 0.0, route_id="B1", metadata={"fare_tier": "bmtc_ordinary"}))
+    g.add_edge(GraphEdge("short_OX", "O", "X", EdgeType.TRANSIT, "bus", 250.0, 50, 0.0, route_id="B1", metadata={"fare_tier": "bmtc_ordinary"}))
+    g.add_edge(GraphEdge("short_XA", "X", "A", EdgeType.TRANSIT, "bus", 250.0, 50, 0.0, route_id="B1", metadata={"fare_tier": "bmtc_ordinary"}))
+    g.add_edge(GraphEdge("tail_AD", "A", "D", EdgeType.TRANSIT, "bus", 200.0, 30, 0.0, route_id="B1", metadata={"fare_tier": "bmtc_ordinary"}))
+
+    res = ParetoDijkstraRouter(g, transfer_penalty_sec=120).search("O", "D", 0, {"bus", "walk"})
+    outcomes = sorted((s.time_sec, s.fare_inr) for s in res)
+    assert outcomes == [(129, 18.0), (130, 10.0)]
+
+
+def test_end_to_end_bmtc_and_mixed_leg_fare_sums():
+    net = TransitNetwork(settings.NETWORK_DATA_PATH)
+    eng = MultimodalRoutingEngine(net)
+
+    # Full 500-D ordinary corridor: capped at ₹45, NOT 12 * ₹2.50 = ₹30 or rising linearly with GTFS stops
+    r_500d = eng.plan_journey(PlanRequest(
+        origin=Location(lat=net.stops["bus_hebbal_flyover"]["lat"], lon=net.stops["bus_hebbal_flyover"]["lon"], name="Hebbal"),
+        destination=Location(lat=net.stops["bus_central_silk_board"]["lat"], lon=net.stops["bus_central_silk_board"]["lon"], name="Silk Board"),
+        allowed_modes=[TransportMode.WALK, TransportMode.BUS],
+        objective=RoutingObjective.FASTEST,
+    ))
+    j_500d = next(j for j in r_500d.journeys if any(l.route_id == "bmtc_500d_southbound" for l in j.legs))
+    bus_leg = next(l for l in j_500d.legs if l.route_id == "bmtc_500d_southbound")
+    assert 35.0 <= j_500d.estimated_fare_inr <= 45.0
+    assert bus_leg.estimated_fare_inr == calculate_bmtc_fare(bus_leg.distance_meters, "bmtc_ordinary")
+    assert j_500d.estimated_fare_inr == pytest.approx(sum(l.estimated_fare_inr for l in j_500d.legs), abs=0.05)
+
+    # Full 335-E Vajra AC corridor: slab fare between ₹50 and ₹90, NOT 15 * ₹7.00 = ₹105
+    r_335e = eng.plan_journey(PlanRequest(
+        origin=Location(lat=net.stops["bus_majestic_kbs"]["lat"], lon=net.stops["bus_majestic_kbs"]["lon"], name="Majestic"),
+        destination=Location(lat=net.stops["bus_whitefield_ttmc"]["lat"], lon=net.stops["bus_whitefield_ttmc"]["lon"], name="Kadugodi"),
+        allowed_modes=[TransportMode.WALK, TransportMode.BUS],
+        objective=RoutingObjective.FASTEST,
+    ))
+    j_335e = next(j for j in r_335e.journeys if any(l.route_id == "bmtc_335e_eastbound" for l in j.legs))
+    vajra_leg = next(l for l in j_335e.legs if l.route_id == "bmtc_335e_eastbound")
+    assert 50.0 <= j_335e.estimated_fare_inr <= 90.0
+    assert vajra_leg.estimated_fare_inr == calculate_bmtc_fare(vajra_leg.distance_meters, "bmtc_vajra")
+    assert j_335e.estimated_fare_inr == pytest.approx(sum(l.estimated_fare_inr for l in j_335e.legs), abs=0.05)
+
+    # Mixed BMTC + Metro journey: leg fares sum exactly to journey fare
+    r_mm = eng.plan_journey(PlanRequest(
+        origin=Location(lat=12.9585, lon=77.6575, name="Murugeshpalya"),
+        destination=Location(lat=12.995190, lon=77.757822, name="Whitefield"),
+        allowed_modes=[TransportMode.WALK, TransportMode.BUS, TransportMode.METRO],
+        objective=RoutingObjective.FASTEST,
+    ))
+    for j in r_mm.journeys:
+        assert j.estimated_fare_inr == pytest.approx(sum(l.estimated_fare_inr for l in j.legs), abs=0.05)
+
+
+def test_journey_leg_grouping_respects_fare_tier_and_transitions():
+    """
+    Regression tests for _convert_state_to_journey() leg grouping:
+    1. Same route_id with DIFFERENT fare tiers (bmtc_ordinary -> bmtc_vajra) must NOT
+       merge into one leg; individual leg fares must be ₹10 + ₹20 = ₹30 == total.
+    2. Same route_id with SAME fare tier must merge into one continuous leg (3 km = ₹18).
+    3. Different route_ids must remain separate legs (₹10 + ₹10 = ₹20).
+    4. Bus-to-metro and metro-to-bus transitions retain exact per-leg and total fares.
+    5. Metro same-line segments group into one leg and keep continuous paid-area fares.
+    """
+    def run_and_convert(edges, orig: str, dest: str, allowed):
+        g = MultimodalGraph()
+        nodes = {}
+        for e in edges:
+            nodes[e.from_node] = "metro" if e.from_node.startswith("M") else "bus"
+            nodes[e.to_node] = "metro" if e.to_node.startswith("M") else "bus"
+        for nid, mode in nodes.items():
+            g.add_node(GraphNode(nid, nid, 12.97, 77.59, mode))
+        for e in edges:
+            g.add_edge(e)
+        states = ParetoDijkstraRouter(g, transfer_penalty_sec=120).search(
+            orig, dest, 0, allowed, max_transfers=5
+        )
+        assert len(states) == 1
+
+        class _StubNet:
+            def __init__(self):
+                self.stops = {
+                    nid: {"id": nid, "name": nid, "lat": 12.97, "lon": 77.59}
+                    for nid in nodes
+                }
+                self.dynamic_delays = {}
+
+            def get_stop(self, nid):
+                return self.stops.get(nid)
+
+        eng = object.__new__(MultimodalRoutingEngine)
+        eng.network = _StubNet()
+        eng.walk_speed = 1.2
+        journey = eng._convert_state_to_journey(
+            states[0],
+            Location(lat=12.97, lon=77.59, name=orig),
+            Location(lat=12.97, lon=77.59, name=dest),
+            has_live_delays=False,
+        )
+        assert journey is not None
+        assert journey.estimated_fare_inr == pytest.approx(
+            sum(l.estimated_fare_inr for l in journey.legs), abs=0.05
+        )
+        return journey
+
+    # 1. Adversarial: same route_id 'r1', different fare tiers (ordinary -> vajra)
+    j_diff_tier = run_and_convert(
+        [
+            GraphEdge("e1", "B1", "B2", EdgeType.TRANSIT, "bus", 1500.0, 200, 0.0, route_id="r1", metadata={"fare_tier": "bmtc_ordinary"}),
+            GraphEdge("e2", "B2", "B3", EdgeType.TRANSIT, "bus", 1500.0, 200, 0.0, route_id="r1", metadata={"fare_tier": "bmtc_vajra"}),
+        ],
+        "B1", "B3", {"bus", "walk"},
+    )
+    assert len(j_diff_tier.legs) == 2
+    assert [l.estimated_fare_inr for l in j_diff_tier.legs] == [10.0, 20.0]
+    assert j_diff_tier.estimated_fare_inr == 30.0
+
+    # 2. Normal: same route_id 'r1', same fare tier -> grouped into 1 leg (3.0 km = ₹18)
+    j_same_tier = run_and_convert(
+        [
+            GraphEdge("e1", "B1", "B2", EdgeType.TRANSIT, "bus", 1500.0, 200, 0.0, route_id="r1", metadata={"fare_tier": "bmtc_ordinary"}),
+            GraphEdge("e2", "B2", "B3", EdgeType.TRANSIT, "bus", 1500.0, 200, 0.0, route_id="r1", metadata={"fare_tier": "bmtc_ordinary"}),
+        ],
+        "B1", "B3", {"bus", "walk"},
+    )
+    assert len(j_same_tier.legs) == 1
+    assert j_same_tier.legs[0].estimated_fare_inr == 18.0
+    assert j_same_tier.estimated_fare_inr == 18.0
+
+    # 3. Different route_ids stay separate (₹10 + ₹10 = ₹20)
+    j_diff_route = run_and_convert(
+        [
+            GraphEdge("e1", "B1", "B2", EdgeType.TRANSIT, "bus", 1500.0, 200, 0.0, route_id="r1", metadata={"fare_tier": "bmtc_ordinary"}),
+            GraphEdge("e2", "B2", "B3", EdgeType.TRANSIT, "bus", 1500.0, 200, 0.0, route_id="r2", metadata={"fare_tier": "bmtc_ordinary"}),
+        ],
+        "B1", "B3", {"bus", "walk"},
+    )
+    assert len(j_diff_route.legs) == 2
+    assert [l.estimated_fare_inr for l in j_diff_route.legs] == [10.0, 10.0]
+    assert j_diff_route.estimated_fare_inr == 20.0
+
+    # 4. Bus -> Metro -> Bus transitions with exact leg sums
+    j_mm = run_and_convert(
+        [
+            GraphEdge("b1", "B1", "B2", EdgeType.TRANSIT, "bus", 1500.0, 200, 0.0, route_id="r1", metadata={"fare_tier": "bmtc_ordinary"}),
+            GraphEdge("t1", "B2", "M1", EdgeType.TRANSFER, "walk", 50.0, 40, 0.0),
+            GraphEdge("m1", "M1", "M2", EdgeType.TRANSIT, "metro", 1000.0, 100, 0.0, route_id="purple"),
+            GraphEdge("m2", "M2", "M3", EdgeType.TRANSIT, "metro", 800.0, 90, 0.0, route_id="purple"),
+            GraphEdge("t2", "M3", "B3", EdgeType.TRANSFER, "walk", 50.0, 40, 0.0),
+            GraphEdge("b2", "B3", "B4", EdgeType.TRANSIT, "bus", 2500.0, 280, 0.0, route_id="v1", metadata={"fare_tier": "bmtc_vajra"}),
+        ],
+        "B1", "B4", {"bus", "metro", "walk"},
+    )
+    assert [(l.mode, l.estimated_fare_inr) for l in j_mm.legs] == [
+        (TransportMode.BUS, 10.0),
+        (TransportMode.WALK, 0.0),
+        (TransportMode.METRO, 10.0),  # m1 + m2 grouped as one 1.8 km leg
+        (TransportMode.WALK, 0.0),
+        (TransportMode.BUS, 25.0),    # 2.5 km Vajra slab
+    ]
+    assert j_mm.estimated_fare_inr == 45.0
+
+    # 5. Metro continuous paid-area interchange unchanged (0.9 km + 0.9 km = 1.8 km -> ₹10 total)
+    j_metro_int = run_and_convert(
+        [
+            GraphEdge("m1", "M1", "M2", EdgeType.TRANSIT, "metro", 900.0, 100, 0.0, route_id="purple"),
+            GraphEdge("ti", "M2", "M3", EdgeType.TRANSFER, "walk", 60.0, 50, 0.0, metadata={"internal_metro_transfer": True}),
+            GraphEdge("m2", "M3", "M4", EdgeType.TRANSIT, "metro", 900.0, 100, 0.0, route_id="green"),
+        ],
+        "M1", "M4", {"metro", "walk"},
+    )
+    assert [(l.mode, l.estimated_fare_inr) for l in j_metro_int.legs] == [
+        (TransportMode.METRO, 10.0),
+        (TransportMode.WALK, 0.0),
+        (TransportMode.METRO, 0.0),
+    ]
+    assert j_metro_int.estimated_fare_inr == 10.0

@@ -319,6 +319,29 @@ def test_routes_have_explicit_short_name_and_direction(network_data):
             assert short_name in ("Purple", "Green", "Yellow", "Pink"), f"Unexpected metro short_name: {short_name}"
 
 
+def _pre_stage_3b_snapshot(network_data):
+    """
+    Reverts Stage 3B coordinate corrections recorded in metadata.coordinate_corrections
+    so frozen historical migration 007_metro_completeness.sql can remain byte-for-byte
+    intact while still verifying parity against its source state until migration 009
+    is generated in Stage 3 M3C.
+    """
+    import copy
+
+    snap = copy.deepcopy(network_data)
+    m3b_fixes = {
+        c["stop_id"]: c
+        for c in snap.get("metadata", {}).get("coordinate_corrections", [])
+        if c.get("stage") == "3B"
+    }
+    for s in snap["stops"]:
+        fix = m3b_fixes.get(s["id"])
+        if fix is not None:
+            s["lat"] = fix["old_lat"]
+            s["lon"] = fix["old_lon"]
+    return snap
+
+
 def test_migrations_005_006_frozen_and_007_matches_canonical_network_json(network_data):
     # Historical migrations 005 & 006 remain preserved untouched.
     for frozen_path in (MIGRATION_005_PATH, MIGRATION_006_PATH):
@@ -327,14 +350,17 @@ def test_migrations_005_006_frozen_and_007_matches_canonical_network_json(networ
         assert not re.search(r"^\s*(BEGIN|COMMIT)\s*;", frozen_sql, re.I | re.M)
         assert "TRUNCATE" not in frozen_sql.upper()
 
-    # Active canonical sync target is migration 007.
+    # Migration 007 remains frozen as the M2 snapshot (pending M3C migration 009 for
+    # Stage 3B coordinate repairs), and must match the pre-3B canonical state byte-for-byte.
     assert MIGRATION_007_PATH.exists(), "Migration 007 must exist"
-    expected_sql = render_sql(network_data)
+    expected_sql = render_sql(_pre_stage_3b_snapshot(network_data))
     actual_sql = MIGRATION_007_PATH.read_text(encoding="utf-8")
     assert actual_sql == expected_sql, (
-        "007_metro_completeness.sql is out of sync with data/bengaluru/network.json; "
-        "re-run backend/scripts/sync_network_sql.py"
+        "007_metro_completeness.sql drifted from the pre-Stage-3B canonical snapshot"
     )
+    # Also verify render_sql produces valid SQL for the current post-3B network.json.
+    current_sql = render_sql(network_data)
+    assert "ON CONFLICT" in current_sql and "TRUNCATE" not in current_sql.upper()
     assert actual_sql.lstrip().startswith("--")
     assert not re.search(r"^\s*(BEGIN|COMMIT)\s*;", actual_sql, re.I | re.M)
     assert re.search(
@@ -588,9 +614,12 @@ def test_auto_generated_transfers_are_valid_symmetric_and_non_duplicate(network_
         mps = e.distance_meters / e.base_duration_sec
         assert lo_mps <= mps <= hi_mps
 
-    # Confirm the expected Graphite India <-> Nallurhalli interchange is valid and symmetric
+    # Confirm the expected Graphite India <-> Nallurhalli and Tin Factory <-> Benniganahalli
+    # interchanges are valid and symmetric.
     assert ("bus_graphite_india", "metro_nallurhalli") in auto_edges
     assert ("metro_nallurhalli", "bus_graphite_india") in auto_edges
+    assert ("bus_tin_factory", "metro_benniganahalli") in auto_edges
+    assert ("metro_benniganahalli", "bus_tin_factory") in auto_edges
 
 
 def test_sqlite_seed_uses_real_distances_and_is_idempotent(network_data, stops_by_id, tmp_path):

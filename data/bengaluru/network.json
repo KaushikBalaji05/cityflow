@@ -204,6 +204,90 @@
         "source": "osm:node/6400857559",
         "confidence": "high",
         "note": "Was placed ~285.8 m NE closer to surface Indian Railways tracks; aligned to underground Metro station centroid (2.9 m from EB stop node/5760197788)."
+      },
+      {
+        "stop_id": "bus_kundalahalli_gate",
+        "old_lat": 12.9648,
+        "old_lon": 77.7145,
+        "new_lat": 12.955849,
+        "new_lon": 77.713468,
+        "shift_m": 1001.6,
+        "stage": "3B",
+        "source": "OSM node/2485090588 (Kundalahalli Gate, already mapped in build_transit_geometry.py) cross-checked with Vonter/bmtc-gtfs 20261228 stop CxxLzAy1 (30 m separation)",
+        "confidence": "high",
+        "reason": "Canonical coordinate was ~1.0 km north near Kundalahalli Colony instead of the Kundalahalli Gate junction on HAL Old Airport / Varthur Road."
+      },
+      {
+        "stop_id": "bus_hebbal_flyover",
+        "old_lat": 13.0358,
+        "old_lon": 77.597,
+        "new_lat": 13.038897,
+        "new_lon": 77.589616,
+        "shift_m": 870.9,
+        "stage": "3B",
+        "source": "OSM node/5303349404 (Hebbala) cross-checked with Vonter/bmtc-gtfs 20261228 stop qsp7MFZk (32 m separation)",
+        "confidence": "high",
+        "reason": "Canonical coordinate sat 6 m from Amarajyothi Nagara (~871 m east of Hebbal Flyover junction)."
+      },
+      {
+        "stop_id": "bus_mahadevapura",
+        "old_lat": 12.986,
+        "old_lon": 77.695,
+        "new_lat": 12.988286,
+        "new_lon": 77.68952,
+        "shift_m": 645.9,
+        "stage": "3B",
+        "source": "OSM node/12362143901 (Mahadevapura) cross-checked with Vonter/bmtc-gtfs 20261228 stop o1bD4vQy (6.6 m separation)",
+        "confidence": "high",
+        "reason": "Canonical coordinate was displaced ~645 m SE off Outer Ring Road; both OSM and GTFS agree within 6.6 m."
+      },
+      {
+        "stop_id": "bus_tin_factory",
+        "old_lat": 12.993,
+        "old_lon": 77.666,
+        "new_lat": 12.996341,
+        "new_lon": 77.668722,
+        "shift_m": 474.3,
+        "stage": "3B",
+        "source": "OSM node/4931120486 (Tin Factory) cross-checked with Vonter/bmtc-gtfs 20261228 stop lQ8Frmts (20 m separation)",
+        "confidence": "high",
+        "reason": "Canonical coordinate was ~474 m SW of the real Tin Factory bus stop adjacent to Benniganahalli Metro Station (31.5 m away, unlocking auto-transfer)."
+      },
+      {
+        "stop_id": "bus_bellandur_ecospace",
+        "old_lat": 12.926,
+        "old_lon": 77.6845,
+        "new_lat": 12.928084,
+        "new_lon": 77.681145,
+        "shift_m": 431.2,
+        "stage": "3B",
+        "source": "OSM node/14177265441 (Ecospace) cross-checked with Vonter/bmtc-gtfs 20261228 stop 8KuJ8M0D (33 m separation)",
+        "confidence": "high",
+        "reason": "Canonical coordinate was ~431 m SE of the Ecospace ORR bus stop."
+      },
+      {
+        "stop_id": "bus_manyata_tech_park",
+        "old_lat": 13.045,
+        "old_lon": 77.62,
+        "new_lat": 13.041146,
+        "new_lon": 77.620411,
+        "shift_m": 430.9,
+        "stage": "3B",
+        "source": "OSM node/7216699946 (Manyatha Tech Park) cross-checked with Vonter/bmtc-gtfs 20261228 stop mGeDiWo1 (59 m separation)",
+        "confidence": "high",
+        "reason": "Canonical coordinate lay ~431 m north inside the Manyata campus rather than on the Outer Ring Road bus stop."
+      },
+      {
+        "stop_id": "bus_richmond_circle",
+        "old_lat": 12.9698,
+        "old_lon": 77.5986,
+        "new_lat": 12.967433,
+        "new_lon": 77.599419,
+        "shift_m": 277.8,
+        "stage": "3B",
+        "source": "OSM node/3356616804 (Richmond Circle, already mapped in build_transit_geometry.py) cross-checked with Vonter/bmtc-gtfs 20261228 stop 8w2OPT70 (7 m separation)",
+        "confidence": "high",
+        "reason": "Canonical coordinate was ~284 m north of the Richmond Circle bus stop."
       }
     ],
     "known_data_gaps": [
@@ -230,7 +314,7 @@
           "bus_kalyan_nagar"
         ],
         "gap_type": "sparse_stop_spacing",
-        "approx_distance_m": 3881.0,
+        "approx_distance_m": 3553.1,
         "description": "Intermediate Outer Ring Road stops between Manyata Tech Park and Kalyan Nagar are not yet verified."
       },
       {
@@ -243,7 +327,7 @@
           "bus_tin_factory"
         ],
         "gap_type": "sparse_stop_spacing",
-        "approx_distance_m": 3767.0,
+        "approx_distance_m": 3677.8,
         "description": "Intermediate Outer Ring Road stops between Kalyan Nagar and Tin Factory (e.g., Kasturi Nagar / Benniganahalli / Ramamurthy Nagar) are not yet verified."
       },
       {
@@ -258,6 +342,19 @@
         "gap_type": "sparse_stop_spacing",
         "approx_distance_m": 3618.3,
         "description": "Intermediate Old Airport Road stops between Mayo Hall and Domlur TTMC are not yet verified."
+      },
+      {
+        "route_ids": [
+          "bmtc_500d_southbound",
+          "bmtc_500d_northbound"
+        ],
+        "segment": [
+          "bus_mahadevapura",
+          "bus_marathahalli_bridge"
+        ],
+        "gap_type": "sparse_stop_spacing",
+        "approx_distance_m": 3782.0,
+        "description": "Intermediate Outer Ring Road stops between Mahadevapura and Marathahalli Bridge (e.g., Bagmane Rio / EMC2 / Doddanekundi / Karthik Nagar) surfaced above 3,500 m after Stage 3B coordinate repair and are pending M3C import."
       }
     ]
   },
@@ -495,8 +592,8 @@
       "name": "Richmond Circle Bus Stop",
       "mode": "bus",
       "line": "Trunk Bus",
-      "lat": 12.9698,
-      "lon": 77.5986
+      "lat": 12.967433,
+      "lon": 77.599419
     },
     {
       "id": "bus_domlur_ttmc",
@@ -529,8 +626,8 @@
       "name": "Bellandur Ecospace Bus Stop",
       "mode": "bus",
       "line": "Outer Ring Road Hub",
-      "lat": 12.926,
-      "lon": 77.6845
+      "lat": 12.928084,
+      "lon": 77.681145
     },
     {
       "id": "bus_hsr_layout_bd6",
@@ -579,8 +676,8 @@
       "name": "Hebbal Flyover Bus Station",
       "mode": "bus",
       "line": "Outer Ring Road Hub",
-      "lat": 13.0358,
-      "lon": 77.597,
+      "lat": 13.038897,
+      "lon": 77.589616,
       "transfer_hub": true
     },
     {
@@ -596,8 +693,8 @@
       "name": "Tin Factory (Kasturinagar) Bus Stop",
       "mode": "bus",
       "line": "Trunk Bus",
-      "lat": 12.993,
-      "lon": 77.666
+      "lat": 12.996341,
+      "lon": 77.668722
     },
     {
       "id": "bus_whitefield_ttmc",
@@ -667,8 +764,8 @@
       "name": "Kundalahalli Gate Bus Stop",
       "mode": "bus",
       "line": "Whitefield Road Trunk",
-      "lat": 12.9648,
-      "lon": 77.7145,
+      "lat": 12.955849,
+      "lon": 77.713468,
       "transfer_hub": false
     },
     {
@@ -703,8 +800,8 @@
       "name": "Manyata Tech Park (Nagawara) Bus Stop",
       "mode": "bus",
       "line": "Outer Ring Road Trunk",
-      "lat": 13.045,
-      "lon": 77.62,
+      "lat": 13.041146,
+      "lon": 77.620411,
       "transfer_hub": false
     },
     {
@@ -721,8 +818,8 @@
       "name": "Mahadevapura (Doddanekundi) Bus Stop",
       "mode": "bus",
       "line": "Outer Ring Road Trunk",
-      "lat": 12.986,
-      "lon": 77.695,
+      "lat": 12.988286,
+      "lon": 77.68952,
       "transfer_hub": false
     },
     {

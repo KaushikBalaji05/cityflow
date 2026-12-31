@@ -1,7 +1,12 @@
 import heapq
 import math
 from typing import Any, Dict, List, Optional, Set, Tuple
-from app.routing.fares import calculate_bmrcl_fare, is_internal_metro_transfer
+from app.routing.fares import (
+    calculate_bmrcl_fare,
+    calculate_bmtc_fare,
+    get_bmtc_fare_tier,
+    is_internal_metro_transfer,
+)
 from app.routing.graph import haversine_distance_meters
 from app.routing.multimodal_graph import (
     MultimodalGraph,
@@ -147,14 +152,16 @@ class ParetoDijkstraRouter:
 
             self.last_search_stats["expanded"] += 1
 
+            # Cycle prevention: compute visited nodes once per popped state rather than per outgoing edge.
+            visited_nodes = {e[0].from_node for e in current.path}
+            visited_nodes.add(current.node_id)
+
             # Expand outgoing edges
             for edge in self.graph.get_edges(current.node_id):
                 # Mode filtering
                 if allowed_modes and edge.mode not in allowed_modes and edge.mode != "walk":
                     continue
 
-                # Cycle prevention: don't visit the same node twice in same path
-                visited_nodes = {e[0].from_node for e in current.path} | {current.node_id}
                 if edge.to_node in visited_nodes:
                     continue
 
@@ -202,25 +209,72 @@ class ParetoDijkstraRouter:
 
                 edge_duration = wait_time + edge.base_duration_sec + dyn_delay
                 new_time = current_time + edge_duration
-                # Continuous distance-based metro fare accumulation:
+                # Continuous distance-based fare accumulation:
                 # - TRANSIT(metro) keeps the active paid metro run open across lines (e.g., Majestic interchange).
                 # - TRANSFER explicitly tagged internal_metro_transfer=True stays inside the paid concourse.
-                # - Exiting metro via WALK, non-internal TRANSFER, or BUS closes the active metro run,
-                #   crystallizing calculate_bmrcl_fare(metro_dist_m) into non_metro_fare_inr.
+                # - TRANSIT(bus) with fare_tier in ('bmtc_ordinary', 'bmtc_vajra') accumulates distance across
+                #   consecutive segments of the SAME bus boarding; any bus-to-bus transfer or exit closes the
+                #   ticket and bills separately (no free BMTC single-ticket transfers).
+                # - Exiting metro/bus via WALK, non-internal TRANSFER, or fixed-fare edges crystallizes any
+                #   open distance-based run into non_metro_fare_inr.
+                bus_tier = get_bmtc_fare_tier(edge)
                 if edge.edge_type == EdgeType.TRANSIT and edge.mode == "metro":
-                    new_non_metro_fare = current.non_metro_fare_inr
+                    closed_bus_fare = (
+                        calculate_bmtc_fare(current.bus_dist_m, current.bus_fare_tier)
+                        if current.bus_dist_m > 0.0 and current.bus_fare_tier
+                        else 0.0
+                    )
+                    new_non_metro_fare = current.non_metro_fare_inr + closed_bus_fare
                     new_metro_dist = current.metro_dist_m + edge.distance_meters
+                    new_bus_dist = 0.0
+                    new_bus_tier = None
                     new_fare = new_non_metro_fare + calculate_bmrcl_fare(new_metro_dist)
+                elif bus_tier is not None:
+                    if (
+                        is_continuing_same_vehicle
+                        and current.bus_dist_m > 0.0
+                        and current.bus_fare_tier == bus_tier
+                    ):
+                        new_non_metro_fare = current.non_metro_fare_inr
+                        new_metro_dist = 0.0
+                        new_bus_dist = current.bus_dist_m + edge.distance_meters
+                        new_bus_tier = bus_tier
+                        new_fare = new_non_metro_fare + calculate_bmtc_fare(new_bus_dist, bus_tier)
+                    else:
+                        closed_metro_fare = (
+                            calculate_bmrcl_fare(current.metro_dist_m) if current.metro_dist_m > 0.0 else 0.0
+                        )
+                        closed_bus_fare = (
+                            calculate_bmtc_fare(current.bus_dist_m, current.bus_fare_tier)
+                            if current.bus_dist_m > 0.0 and current.bus_fare_tier
+                            else 0.0
+                        )
+                        new_non_metro_fare = current.non_metro_fare_inr + closed_metro_fare + closed_bus_fare
+                        new_metro_dist = 0.0
+                        new_bus_dist = edge.distance_meters
+                        new_bus_tier = bus_tier
+                        new_fare = new_non_metro_fare + calculate_bmtc_fare(new_bus_dist, bus_tier)
                 elif current.metro_dist_m > 0.0 and is_internal_metro_transfer(edge):
                     new_non_metro_fare = current.non_metro_fare_inr
                     new_metro_dist = current.metro_dist_m
+                    new_bus_dist = 0.0
+                    new_bus_tier = None
                     new_fare = current.fare_inr
                 else:
                     closed_metro_fare = (
                         calculate_bmrcl_fare(current.metro_dist_m) if current.metro_dist_m > 0.0 else 0.0
                     )
-                    new_non_metro_fare = current.non_metro_fare_inr + closed_metro_fare + edge.base_fare_inr
+                    closed_bus_fare = (
+                        calculate_bmtc_fare(current.bus_dist_m, current.bus_fare_tier)
+                        if current.bus_dist_m > 0.0 and current.bus_fare_tier
+                        else 0.0
+                    )
+                    new_non_metro_fare = (
+                        current.non_metro_fare_inr + closed_metro_fare + closed_bus_fare + edge.base_fare_inr
+                    )
                     new_metro_dist = 0.0
+                    new_bus_dist = 0.0
+                    new_bus_tier = None
                     new_fare = new_non_metro_fare
 
                 new_walk_dist = current.walk_dist_m + (edge.distance_meters if edge.mode == "walk" else 0.0)
@@ -235,6 +289,8 @@ class ParetoDijkstraRouter:
                     path=current.path + [(edge, wait_time + transfer_penalty)],
                     non_metro_fare_inr=new_non_metro_fare,
                     metro_dist_m=new_metro_dist,
+                    bus_dist_m=new_bus_dist,
+                    bus_fare_tier=new_bus_tier,
                 )
 
                 # Check Pareto dominance/equivalence within the target (node, route_context) bucket.

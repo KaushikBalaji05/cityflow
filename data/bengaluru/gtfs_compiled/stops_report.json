@@ -1,0 +1,1324 @@
+{
+  "cluster_summary": {
+    "duplicate_pole": 1435,
+    "hub_multi_bay": 456,
+    "needs_manual_review": 456,
+    "opposite_side_pair": 2204,
+    "singleton": 1247,
+    "total_clusters": 5342
+  },
+  "max_cluster_diameter_m": 119.8,
+  "rejected_stops_count": 49,
+  "rejected_stops": [
+    {
+      "stop_id": "0g0dtCVC",
+      "name": "Kalya",
+      "reason": "out_of_bounds",
+      "raw_lat": 12.97963,
+      "raw_lon": 77.18232
+    },
+    {
+      "stop_id": "1Or9qwu5",
+      "name": "Kalya",
+      "reason": "out_of_bounds",
+      "raw_lat": 12.97972,
+      "raw_lon": 77.1824
+    },
+    {
+      "stop_id": "3O9qouXA",
+      "name": "Biskur",
+      "reason": "out_of_bounds",
+      "raw_lat": 13.08712,
+      "raw_lon": 77.14181
+    },
+    {
+      "stop_id": "3ZStcsUa",
+      "name": "Kalyani Karanji",
+      "reason": "out_of_bounds",
+      "raw_lat": 13.48434,
+      "raw_lon": 77.73057
+    },
+    {
+      "stop_id": "9ZnWbkqF",
+      "name": "Mattikere Magadi Road",
+      "reason": "out_of_bounds",
+      "raw_lat": 12.88313,
+      "raw_lon": 77.18241
+    },
+    {
+      "stop_id": "AApSr2lk",
+      "name": "Kyathsandra Bus Stand",
+      "reason": "out_of_bounds",
+      "raw_lat": 13.31447,
+      "raw_lon": 77.14572
+    },
+    {
+      "stop_id": "BpjIVAkf",
+      "name": "Kalya Cross (Sripathyhalli Cross)",
+      "reason": "out_of_bounds",
+      "raw_lat": 12.98485,
+      "raw_lon": 77.18402
+    },
+    {
+      "stop_id": "ETp2PMoE",
+      "name": "RANGASTALA RANGANATHA TEMPLE",
+      "reason": "out_of_bounds",
+      "raw_lat": 13.45512,
+      "raw_lon": 77.70219
+    },
+    {
+      "stop_id": "EsOyKxou",
+      "name": "Maruru",
+      "reason": "out_of_bounds",
+      "raw_lat": 13.06699,
+      "raw_lon": 77.16149
+    },
+    {
+      "stop_id": "FCaEGuyu",
+      "name": "Kunigal Bus Stand",
+      "reason": "out_of_bounds",
+      "raw_lat": 13.02513,
+      "raw_lon": 77.02941
+    },
+    {
+      "stop_id": "FHKhWSJU",
+      "name": "Thippasandra Handpost",
+      "reason": "out_of_bounds",
+      "raw_lat": 13.04166,
+      "raw_lon": 77.12598
+    },
+    {
+      "stop_id": "GD7ELypI",
+      "name": "Maruru Handpost",
+      "reason": "out_of_bounds",
+      "raw_lat": 13.05698,
+      "raw_lon": 77.1595
+    },
+    {
+      "stop_id": "GFODAK5w",
+      "name": "ISHA Foundation",
+      "reason": "out_of_bounds",
+      "raw_lat": 13.47421,
+      "raw_lon": 77.69952
+    },
+    {
+      "stop_id": "Gvyoanfx",
+      "name": "Kaleri",
+      "reason": "out_of_bounds",
+      "raw_lat": 13.00905,
+      "raw_lon": 77.16821
+    },
+    {
+      "stop_id": "Gzi8mu6d",
+      "name": "Balenahalli.",
+      "reason": "out_of_bounds",
+      "raw_lat": 12.89571,
+      "raw_lon": 77.19355
+    },
+    {
+      "stop_id": "IwBSXR3r",
+      "name": "Chandurayanahalli",
+      "reason": "out_of_bounds",
+      "raw_lat": 12.97293,
+      "raw_lon": 77.19662
+    },
+    {
+      "stop_id": "JAsrumxl",
+      "name": "Shivanasandra",
+      "reason": "out_of_bounds",
+      "raw_lat": 13.02359,
+      "raw_lon": 77.16401
+    },
+    {
+      "stop_id": "LHAmhc9r",
+      "name": "Devarahatti Magadi",
+      "reason": "out_of_bounds",
+      "raw_lat": 12.96565,
+      "raw_lon": 77.16382
+    },
+    {
+      "stop_id": "LwymbopE",
+      "name": "Mattikere Magadi Road",
+      "reason": "out_of_bounds",
+      "raw_lat": 12.88307,
+      "raw_lon": 77.18241
+    },
+    {
+      "stop_id": "NObBJ4b9",
+      "name": "Mallasandra biskur",
+      "reason": "out_of_bounds",
+      "raw_lat": 13.03522,
+      "raw_lon": 77.15816
+    },
+    {
+      "stop_id": "QlH5H5mW",
+      "name": "Heligehalli",
+      "reason": "out_of_bounds",
+      "raw_lat": 12.8918,
+      "raw_lon": 77.19264
+    },
+    {
+      "stop_id": "R5VslnCF",
+      "name": "Maruru Handpost",
+      "reason": "out_of_bounds",
+      "raw_lat": 13.05772,
+      "raw_lon": 77.15957
+    },
+    {
+      "stop_id": "VLX2IBKt",
+      "name": "Basavapatna",
+      "reason": "out_of_bounds",
+      "raw_lat": 12.97027,
+      "raw_lon": 77.17677
+    },
+    {
+      "stop_id": "VUGCHd9L",
+      "name": "Maruru Handpost",
+      "reason": "out_of_bounds",
+      "raw_lat": 13.05717,
+      "raw_lon": 77.15954
+    },
+    {
+      "stop_id": "WSo5QtEY",
+      "name": "Mallasandra biskur",
+      "reason": "out_of_bounds",
+      "raw_lat": 13.03516,
+      "raw_lon": 77.15811
+    },
+    {
+      "stop_id": "XIul2lHO",
+      "name": "Huluvenahalli",
+      "reason": "out_of_bounds",
+      "raw_lat": 12.88929,
+      "raw_lon": 77.184
+    },
+    {
+      "stop_id": "YxVlQE8Q",
+      "name": "Gollarahatti Magadi",
+      "reason": "out_of_bounds",
+      "raw_lat": 12.88035,
+      "raw_lon": 77.19187
+    },
+    {
+      "stop_id": "c1hZNdds",
+      "name": "Basavapatna",
+      "reason": "out_of_bounds",
+      "raw_lat": 12.9702,
+      "raw_lon": 77.17665
+    },
+    {
+      "stop_id": "dptkFdZn",
+      "name": "Maruru",
+      "reason": "out_of_bounds",
+      "raw_lat": 13.067,
+      "raw_lon": 77.16141
+    },
+    {
+      "stop_id": "eLJgL1cQ",
+      "name": "Gollarahatti Magadi",
+      "reason": "out_of_bounds",
+      "raw_lat": 12.88033,
+      "raw_lon": 77.19202
+    },
+    {
+      "stop_id": "f3kZIal6",
+      "name": "Mattikere Aralimar",
+      "reason": "out_of_bounds",
+      "raw_lat": 12.89005,
+      "raw_lon": 77.17781
+    },
+    {
+      "stop_id": "fQzN5yrq",
+      "name": "Thippasandra Handpost",
+      "reason": "out_of_bounds",
+      "raw_lat": 13.04135,
+      "raw_lon": 77.12598
+    },
+    {
+      "stop_id": "ficaWiQm",
+      "name": "Balenahalli.",
+      "reason": "out_of_bounds",
+      "raw_lat": 12.89568,
+      "raw_lon": 77.19349
+    },
+    {
+      "stop_id": "hHUtJbuq",
+      "name": "Chokkenahalli Toll",
+      "reason": "out_of_bounds",
+      "raw_lat": 13.30135,
+      "raw_lon": 77.1627
+    },
+    {
+      "stop_id": "jyTnA1tA",
+      "name": "Sanjeevanapalya",
+      "reason": "out_of_bounds",
+      "raw_lat": 13.08085,
+      "raw_lon": 77.15461
+    },
+    {
+      "stop_id": "lapf0Bm2",
+      "name": "Kalya Cross (Sripathyhalli Cross)",
+      "reason": "out_of_bounds",
+      "raw_lat": 12.98477,
+      "raw_lon": 77.18406
+    },
+    {
+      "stop_id": "n19NvePW",
+      "name": "Thubinakere Magadi",
+      "reason": "out_of_bounds",
+      "raw_lat": 12.915,
+      "raw_lon": 77.19063
+    },
+    {
+      "stop_id": "nV6AgLkQ",
+      "name": "Sanjeevanapalya",
+      "reason": "out_of_bounds",
+      "raw_lat": 13.0808,
+      "raw_lon": 77.15454
+    },
+    {
+      "stop_id": "nWGmhMfu",
+      "name": "Maruru Handpost",
+      "reason": "out_of_bounds",
+      "raw_lat": 13.05814,
+      "raw_lon": 77.15954
+    },
+    {
+      "stop_id": "nd5fbdw1",
+      "name": "Chandurayanahalli",
+      "reason": "out_of_bounds",
+      "raw_lat": 12.97286,
+      "raw_lon": 77.19667
+    },
+    {
+      "stop_id": "ol4bc1jA",
+      "name": "Kyathsandra Bus Stand",
+      "reason": "out_of_bounds",
+      "raw_lat": 13.31438,
+      "raw_lon": 77.14558
+    },
+    {
+      "stop_id": "rnqvz5lN",
+      "name": "Heligehalli",
+      "reason": "out_of_bounds",
+      "raw_lat": 12.89182,
+      "raw_lon": 77.19269
+    },
+    {
+      "stop_id": "sFKKZ4CK",
+      "name": "Kaleri",
+      "reason": "out_of_bounds",
+      "raw_lat": 13.00899,
+      "raw_lon": 77.16819
+    },
+    {
+      "stop_id": "u6qRqnrH",
+      "name": "Huluvenahalli",
+      "reason": "out_of_bounds",
+      "raw_lat": 12.88935,
+      "raw_lon": 77.18402
+    },
+    {
+      "stop_id": "vERCEVDM",
+      "name": "Tumakuru Bus Stand",
+      "reason": "out_of_bounds",
+      "raw_lat": 13.34097,
+      "raw_lon": 77.102
+    },
+    {
+      "stop_id": "vGYQEC5f",
+      "name": "Mattikere Aralimar",
+      "reason": "out_of_bounds",
+      "raw_lat": 12.89008,
+      "raw_lon": 77.17784
+    },
+    {
+      "stop_id": "wBQEKJlJ",
+      "name": "Sripatihalli",
+      "reason": "out_of_bounds",
+      "raw_lat": 12.96262,
+      "raw_lon": 77.16667
+    },
+    {
+      "stop_id": "wqMnyqNo",
+      "name": "Chokkenahalli Toll",
+      "reason": "out_of_bounds",
+      "raw_lat": 13.3027,
+      "raw_lon": 77.16111
+    },
+    {
+      "stop_id": "zRdNgBAH",
+      "name": "Sripatihalli",
+      "reason": "out_of_bounds",
+      "raw_lat": 12.96265,
+      "raw_lon": 77.16667
+    }
+  ],
+  "manual_review_clusters_top50": [
+    {
+      "canonical_name": "Banashankari Bus Station",
+      "normalized_name": "banashankari bus station",
+      "lat": 12.917678,
+      "lon": 77.57297,
+      "stop_count": 9,
+      "max_spread_m": 119.8,
+      "bay_tags": [
+        "3",
+        "4",
+        "5",
+        "6",
+        "8",
+        "9"
+      ],
+      "gtfs_stop_ids": [
+        "3GQJEct5",
+        "gNOruF98",
+        "station:banashankari",
+        "station:banashankari:platform:3",
+        "station:banashankari:platform:4",
+        "station:banashankari:platform:5",
+        "station:banashankari:platform:6",
+        "station:banashankari:platform:8",
+        "station:banashankari:platform:9"
+      ],
+      "rationale": "Merged 9 stops spanning 119.8 m with nearby bays ['3', '4', '5', '6', '8', '9'] (all cross-bay pairs <= 40 m); verify hub layout."
+    },
+    {
+      "canonical_name": "Jayanagara Bus Stand",
+      "normalized_name": "jayanagara bus stand",
+      "lat": 12.928527,
+      "lon": 77.584468,
+      "stop_count": 9,
+      "max_spread_m": 63.2,
+      "bay_tags": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "gtfs_stop_ids": [
+        "YMMD4iia",
+        "rIpACstv",
+        "station:jayanagar",
+        "station:jayanagar:platform:1",
+        "station:jayanagar:platform:2",
+        "station:jayanagar:platform:3",
+        "station:jayanagar:platform:4",
+        "station:jayanagar:platform:5",
+        "vUnuyhp4"
+      ],
+      "rationale": "Merged 9 stops spanning 63.2 m with nearby bays ['1', '2', '3', '4', '5'] (all cross-bay pairs <= 40 m); verify hub layout."
+    },
+    {
+      "canonical_name": "Dr BR Ambedkar Bus Terminal (Domlur)",
+      "normalized_name": "dr br ambedkar bus terminal",
+      "lat": 12.961739,
+      "lon": 77.63863,
+      "stop_count": 9,
+      "max_spread_m": 43.5,
+      "bay_tags": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "gtfs_stop_ids": [
+        "05IJXlmv",
+        "c64gx90d",
+        "station:domlur",
+        "station:domlur:platform:1",
+        "station:domlur:platform:2",
+        "station:domlur:platform:3",
+        "station:domlur:platform:4",
+        "station:domlur:platform:5",
+        "station:domlur:platform:6"
+      ],
+      "rationale": "Merged 9 stops spanning 43.5 m with nearby bays ['1', '2', '3', '4', '5', '6'] (all cross-bay pairs <= 40 m); verify hub layout."
+    },
+    {
+      "canonical_name": "Jalahalli Cross (Jalahalli Metro Station)",
+      "normalized_name": "jalahalli cross",
+      "lat": 13.039827,
+      "lon": 77.518511,
+      "stop_count": 8,
+      "max_spread_m": 91.1,
+      "bay_tags": [],
+      "gtfs_stop_ids": [
+        "7ijkd6ca",
+        "BQnMsHpM",
+        "RLdK3IkY",
+        "RdgWU2Pv",
+        "WtIRWImo",
+        "ZwhAYUIQ",
+        "alA77yJt",
+        "el9PiOWs"
+      ],
+      "rationale": "Cluster of 8 stops spanning 91.1 m (<= 120 m diameter); flag major hub/bay cluster for manual validation."
+    },
+    {
+      "canonical_name": "Shivajinagara Bus Station",
+      "normalized_name": "shivajinagara bus station",
+      "lat": 12.98372,
+      "lon": 77.603161,
+      "stop_count": 7,
+      "max_spread_m": 48.2,
+      "bay_tags": [
+        "11",
+        "12",
+        "3",
+        "4",
+        "7",
+        "8"
+      ],
+      "gtfs_stop_ids": [
+        "6fsNmFMo",
+        "station:shivajinagar:platform:11",
+        "station:shivajinagar:platform:12",
+        "station:shivajinagar:platform:3",
+        "station:shivajinagar:platform:4",
+        "station:shivajinagar:platform:7",
+        "station:shivajinagar:platform:8"
+      ],
+      "rationale": "Merged 7 stops spanning 48.2 m with nearby bays ['11', '12', '3', '4', '7', '8'] (all cross-bay pairs <= 40 m); verify hub layout."
+    },
+    {
+      "canonical_name": "Shanthinagara Bus Stand",
+      "normalized_name": "shanthinagara bus stand",
+      "lat": 12.954472,
+      "lon": 77.592608,
+      "stop_count": 7,
+      "max_spread_m": 39.1,
+      "bay_tags": [
+        "1",
+        "2",
+        "5",
+        "6",
+        "7"
+      ],
+      "gtfs_stop_ids": [
+        "0QmpOGJL",
+        "station:shantinagar",
+        "station:shantinagar:platform:1",
+        "station:shantinagar:platform:2",
+        "station:shantinagar:platform:5",
+        "station:shantinagar:platform:6",
+        "station:shantinagar:platform:7"
+      ],
+      "rationale": "Merged 7 stops spanning 39.1 m with nearby bays ['1', '2', '5', '6', '7'] (all cross-bay pairs <= 40 m); verify hub layout."
+    },
+    {
+      "canonical_name": "Yeshwanthapura Bus Station",
+      "normalized_name": "yeshwanthapura bus station",
+      "lat": 13.017934,
+      "lon": 77.556596,
+      "stop_count": 7,
+      "max_spread_m": 38.2,
+      "bay_tags": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "gtfs_stop_ids": [
+        "NM2mMltk",
+        "RojzwITR",
+        "station:yeshwanthpur",
+        "station:yeshwanthpur:platform:1",
+        "station:yeshwanthpur:platform:2",
+        "station:yeshwanthpur:platform:3",
+        "station:yeshwanthpur:platform:4"
+      ],
+      "rationale": "Merged 7 stops spanning 38.2 m with nearby bays ['1', '2', '3', '4'] (all cross-bay pairs <= 40 m); verify hub layout."
+    },
+    {
+      "canonical_name": "Central Silk Board",
+      "normalized_name": "central silk board",
+      "lat": 12.918155,
+      "lon": 77.623259,
+      "stop_count": 7,
+      "max_spread_m": 35.4,
+      "bay_tags": [
+        "2b",
+        "2c",
+        "3b",
+        "3c",
+        "4b",
+        "4c"
+      ],
+      "gtfs_stop_ids": [
+        "station:silkboard",
+        "station:silkboard:platform:2b",
+        "station:silkboard:platform:2c",
+        "station:silkboard:platform:3b",
+        "station:silkboard:platform:3c",
+        "station:silkboard:platform:4b",
+        "station:silkboard:platform:4c"
+      ],
+      "rationale": "Merged 7 stops spanning 35.4 m with nearby bays ['2b', '2c', '3b', '3c', '4b', '4c'] (all cross-bay pairs <= 40 m); verify hub layout."
+    },
+    {
+      "canonical_name": "Byatarayanapura",
+      "normalized_name": "byatarayanapura",
+      "lat": 13.067057,
+      "lon": 77.59331,
+      "stop_count": 6,
+      "max_spread_m": 116.6,
+      "bay_tags": [],
+      "gtfs_stop_ids": [
+        "H2KOIV6j",
+        "Meye2FO5",
+        "XBihcsAS",
+        "jNQrl0Ge",
+        "l5EZGu33",
+        "uURnxr4E"
+      ],
+      "rationale": "Cluster of 6 stops spanning 116.6 m (<= 120 m diameter); flag major hub/bay cluster for manual validation."
+    },
+    {
+      "canonical_name": "Central Silk Board",
+      "normalized_name": "central silk board",
+      "lat": 12.918096,
+      "lon": 77.622729,
+      "stop_count": 6,
+      "max_spread_m": 110.7,
+      "bay_tags": [
+        "1c",
+        "1d",
+        "2d",
+        "3d"
+      ],
+      "gtfs_stop_ids": [
+        "58cclAcl",
+        "Mzuvo4eN",
+        "station:silkboard:platform:1c",
+        "station:silkboard:platform:1d",
+        "station:silkboard:platform:2d",
+        "station:silkboard:platform:3d"
+      ],
+      "rationale": "Merged 6 stops spanning 110.7 m with nearby bays ['1c', '1d', '2d', '3d'] (all cross-bay pairs <= 40 m); verify hub layout."
+    },
+    {
+      "canonical_name": "K Narayanapura Cross",
+      "normalized_name": "k narayanapura cross",
+      "lat": 13.067758,
+      "lon": 77.633708,
+      "stop_count": 6,
+      "max_spread_m": 107.9,
+      "bay_tags": [],
+      "gtfs_stop_ids": [
+        "Rn3NJjLr",
+        "dMNUywcL",
+        "exEUiMUH",
+        "ncUdJYRc",
+        "u2DjRJpE",
+        "xJKFam9n"
+      ],
+      "rationale": "Cluster of 6 stops spanning 107.9 m (<= 120 m diameter); flag major hub/bay cluster for manual validation."
+    },
+    {
+      "canonical_name": "Kogilu Cross",
+      "normalized_name": "kogilu cross",
+      "lat": 13.103782,
+      "lon": 77.600702,
+      "stop_count": 6,
+      "max_spread_m": 92.8,
+      "bay_tags": [],
+      "gtfs_stop_ids": [
+        "Jc4GAWNc",
+        "QEiDMtsm",
+        "WHPRMNdU",
+        "WiGqAvXK",
+        "hrnM2VgH",
+        "wa8xosW8"
+      ],
+      "rationale": "Cluster of 6 stops spanning 92.8 m (<= 120 m diameter); flag major hub/bay cluster for manual validation."
+    },
+    {
+      "canonical_name": "Vijayanagara Bus Station",
+      "normalized_name": "vijayanagara bus station",
+      "lat": 12.965909,
+      "lon": 77.535015,
+      "stop_count": 6,
+      "max_spread_m": 84.5,
+      "bay_tags": [
+        "1",
+        "3",
+        "4",
+        "6"
+      ],
+      "gtfs_stop_ids": [
+        "7UxKfO00",
+        "station:vijayanagar:platform:1",
+        "station:vijayanagar:platform:3",
+        "station:vijayanagar:platform:4",
+        "station:vijayanagar:platform:6",
+        "zt0jfkWs"
+      ],
+      "rationale": "Merged 6 stops spanning 84.5 m with nearby bays ['1', '3', '4', '6'] (all cross-bay pairs <= 40 m); verify hub layout."
+    },
+    {
+      "canonical_name": "Nagawara Junction",
+      "normalized_name": "nagawara junction",
+      "lat": 13.040235,
+      "lon": 77.624303,
+      "stop_count": 6,
+      "max_spread_m": 81.5,
+      "bay_tags": [],
+      "gtfs_stop_ids": [
+        "KNhIqOMQ",
+        "ccVKmd2D",
+        "jZkgEkJB",
+        "poi3NWsw",
+        "q265qJZZ",
+        "xqlB7YdH"
+      ],
+      "rationale": "Cluster of 6 stops spanning 81.5 m (<= 120 m diameter); flag major hub/bay cluster for manual validation."
+    },
+    {
+      "canonical_name": "Millers Road",
+      "normalized_name": "millers road",
+      "lat": 12.995615,
+      "lon": 77.60189,
+      "stop_count": 6,
+      "max_spread_m": 77.7,
+      "bay_tags": [],
+      "gtfs_stop_ids": [
+        "6JyC6CHp",
+        "A4sau9pC",
+        "SoTKajYO",
+        "UksZv0Xb",
+        "kqF4rmoy",
+        "lesWmMkT"
+      ],
+      "rationale": "Cluster of 6 stops spanning 77.7 m (<= 120 m diameter); flag major hub/bay cluster for manual validation."
+    },
+    {
+      "canonical_name": "Roopena Agrahara",
+      "normalized_name": "roopena agrahara",
+      "lat": 12.911797,
+      "lon": 77.626003,
+      "stop_count": 6,
+      "max_spread_m": 61.0,
+      "bay_tags": [],
+      "gtfs_stop_ids": [
+        "9XBe7tti",
+        "eTgKvMcu",
+        "lBmam8mR",
+        "p7bZdeDT",
+        "qCY0dlDO",
+        "vTBAAfUC"
+      ],
+      "rationale": "Cluster of 6 stops spanning 61.0 m (<= 120 m diameter); flag major hub/bay cluster for manual validation."
+    },
+    {
+      "canonical_name": "Yelahanka Old Town",
+      "normalized_name": "yelahanka old town",
+      "lat": 13.100872,
+      "lon": 77.594833,
+      "stop_count": 6,
+      "max_spread_m": 55.1,
+      "bay_tags": [
+        "1",
+        "2",
+        "3"
+      ],
+      "gtfs_stop_ids": [
+        "1N4tWgJO",
+        "station:yelahanka",
+        "station:yelahanka:platform:1",
+        "station:yelahanka:platform:2",
+        "station:yelahanka:platform:3",
+        "uAmbYTzH"
+      ],
+      "rationale": "Merged 6 stops spanning 55.1 m with nearby bays ['1', '2', '3'] (all cross-bay pairs <= 40 m); verify hub layout."
+    },
+    {
+      "canonical_name": "Shivajinagara Bus Station",
+      "normalized_name": "shivajinagara bus station",
+      "lat": 12.983313,
+      "lon": 77.603096,
+      "stop_count": 6,
+      "max_spread_m": 53.9,
+      "bay_tags": [
+        "10",
+        "2",
+        "6"
+      ],
+      "gtfs_stop_ids": [
+        "UGBhYI8G",
+        "Zvtbqnth",
+        "station:shivajinagar",
+        "station:shivajinagar:platform:10",
+        "station:shivajinagar:platform:2",
+        "station:shivajinagar:platform:6"
+      ],
+      "rationale": "Merged 6 stops spanning 53.9 m with nearby bays ['10', '2', '6'] (all cross-bay pairs <= 40 m); verify hub layout."
+    },
+    {
+      "canonical_name": "Jigani APC Circle",
+      "normalized_name": "jigani apc circle",
+      "lat": 12.779172,
+      "lon": 77.643662,
+      "stop_count": 6,
+      "max_spread_m": 53.2,
+      "bay_tags": [],
+      "gtfs_stop_ids": [
+        "4FZDJ3nt",
+        "91iQKNcs",
+        "JiUWf1MN",
+        "TF1PES87",
+        "VHHvgBnk",
+        "u076WZSL"
+      ],
+      "rationale": "Cluster of 6 stops spanning 53.2 m (<= 120 m diameter); flag major hub/bay cluster for manual validation."
+    },
+    {
+      "canonical_name": "Kempegowda Bus Station (Samparka)",
+      "normalized_name": "kempegowda bus station",
+      "lat": 12.978134,
+      "lon": 77.572157,
+      "stop_count": 6,
+      "max_spread_m": 39.1,
+      "bay_tags": [
+        "16",
+        "17",
+        "4",
+        "7",
+        "8"
+      ],
+      "gtfs_stop_ids": [
+        "station:majestic",
+        "station:majestic:platform:16",
+        "station:majestic:platform:17",
+        "station:majestic:platform:4",
+        "station:majestic:platform:7",
+        "station:majestic:platform:8"
+      ],
+      "rationale": "Merged 6 stops spanning 39.1 m with nearby bays ['16', '17', '4', '7', '8'] (all cross-bay pairs <= 40 m); verify hub layout."
+    },
+    {
+      "canonical_name": "KR Market",
+      "normalized_name": "kr market",
+      "lat": 12.960694,
+      "lon": 77.577227,
+      "stop_count": 6,
+      "max_spread_m": 38.7,
+      "bay_tags": [
+        "3b",
+        "4",
+        "5a",
+        "6",
+        "6a"
+      ],
+      "gtfs_stop_ids": [
+        "station:kalasipalya",
+        "station:kalasipalya:platform:3b",
+        "station:kalasipalya:platform:4",
+        "station:kalasipalya:platform:5a",
+        "station:kalasipalya:platform:6",
+        "station:kalasipalya:platform:6a"
+      ],
+      "rationale": "Merged 6 stops spanning 38.7 m with nearby bays ['3b', '4', '5a', '6', '6a'] (all cross-bay pairs <= 40 m); verify hub layout."
+    },
+    {
+      "canonical_name": "Mysore Road Bus Station",
+      "normalized_name": "mysore road bus station",
+      "lat": 12.953504,
+      "lon": 77.543811,
+      "stop_count": 6,
+      "max_spread_m": 36.5,
+      "bay_tags": [
+        "1",
+        "2",
+        "3"
+      ],
+      "gtfs_stop_ids": [
+        "AoxFj3ia",
+        "gOAHbTo6",
+        "station:bapujinagar",
+        "station:bapujinagar:platform:1",
+        "station:bapujinagar:platform:2",
+        "station:bapujinagar:platform:3"
+      ],
+      "rationale": "Merged 6 stops spanning 36.5 m with nearby bays ['1', '2', '3'] (all cross-bay pairs <= 40 m); verify hub layout."
+    },
+    {
+      "canonical_name": "Indian Express",
+      "normalized_name": "indian express",
+      "lat": 12.98393,
+      "lon": 77.596964,
+      "stop_count": 5,
+      "max_spread_m": 116.6,
+      "bay_tags": [],
+      "gtfs_stop_ids": [
+        "A2p1HMab",
+        "AF3TJDXS",
+        "DA288itm",
+        "Dj1kiVyI",
+        "sGRP19iw"
+      ],
+      "rationale": "Cluster of 5 stops spanning 116.6 m (<= 120 m diameter); flag major hub/bay cluster for manual validation."
+    },
+    {
+      "canonical_name": "Bettahalasuru Cross",
+      "normalized_name": "bettahalasuru cross",
+      "lat": 13.156774,
+      "lon": 77.623254,
+      "stop_count": 5,
+      "max_spread_m": 107.4,
+      "bay_tags": [],
+      "gtfs_stop_ids": [
+        "97gd34xz",
+        "CuLmX8eE",
+        "MO97ucbi",
+        "Nds1wjOH",
+        "m8PaW3wd"
+      ],
+      "rationale": "Cluster of 5 stops spanning 107.4 m (<= 120 m diameter); flag major hub/bay cluster for manual validation."
+    },
+    {
+      "canonical_name": "Konappana Agarhara",
+      "normalized_name": "konappana agarhara",
+      "lat": 12.85594,
+      "lon": 77.664364,
+      "stop_count": 5,
+      "max_spread_m": 102.4,
+      "bay_tags": [],
+      "gtfs_stop_ids": [
+        "TcVhr8Aj",
+        "ZzOQEW8E",
+        "cPOwYSRK",
+        "dOse30UX",
+        "kdUjAtLH"
+      ],
+      "rationale": "Cluster of 5 stops spanning 102.4 m (<= 120 m diameter); flag major hub/bay cluster for manual validation."
+    },
+    {
+      "canonical_name": "Thanisandra",
+      "normalized_name": "thanisandra",
+      "lat": 13.056104,
+      "lon": 77.63263,
+      "stop_count": 5,
+      "max_spread_m": 98.4,
+      "bay_tags": [],
+      "gtfs_stop_ids": [
+        "0jmhrDOG",
+        "3d8gLRTE",
+        "3i58X1cc",
+        "5vVQg0yd",
+        "JQndI5yY"
+      ],
+      "rationale": "Cluster of 5 stops spanning 98.4 m (<= 120 m diameter); flag major hub/bay cluster for manual validation."
+    },
+    {
+      "canonical_name": "Kannuru",
+      "normalized_name": "kannuru",
+      "lat": 13.092898,
+      "lon": 77.654574,
+      "stop_count": 5,
+      "max_spread_m": 97.4,
+      "bay_tags": [],
+      "gtfs_stop_ids": [
+        "2lNYQobT",
+        "7WZEliaf",
+        "7qlBhDU3",
+        "DmXYiwIP",
+        "MIYDsLHa"
+      ],
+      "rationale": "Cluster of 5 stops spanning 97.4 m (<= 120 m diameter); flag major hub/bay cluster for manual validation."
+    },
+    {
+      "canonical_name": "B Channasandra Bridge",
+      "normalized_name": "b channasandra bridge",
+      "lat": 13.013264,
+      "lon": 77.662344,
+      "stop_count": 5,
+      "max_spread_m": 86.5,
+      "bay_tags": [],
+      "gtfs_stop_ids": [
+        "3YM9dCYt",
+        "Jyjjc38N",
+        "PFCPVCVS",
+        "Puwl9NGe",
+        "vbbjfO9A"
+      ],
+      "rationale": "Cluster of 5 stops spanning 86.5 m (<= 120 m diameter); flag major hub/bay cluster for manual validation."
+    },
+    {
+      "canonical_name": "Kalyananagara",
+      "normalized_name": "kalyan nagar",
+      "lat": 13.026202,
+      "lon": 77.636902,
+      "stop_count": 5,
+      "max_spread_m": 84.0,
+      "bay_tags": [],
+      "gtfs_stop_ids": [
+        "264Q9qNH",
+        "BdJ72vo6",
+        "DHcTTyUW",
+        "FQcWwn1q",
+        "Q6ZXrnpk"
+      ],
+      "rationale": "Cluster of 5 stops spanning 84.0 m (<= 120 m diameter); flag major hub/bay cluster for manual validation."
+    },
+    {
+      "canonical_name": "KR Market",
+      "normalized_name": "kr market",
+      "lat": 12.963907,
+      "lon": 77.577409,
+      "stop_count": 5,
+      "max_spread_m": 79.3,
+      "bay_tags": [
+        "7"
+      ],
+      "gtfs_stop_ids": [
+        "Afqg410p",
+        "Stp6sKfY",
+        "g2gxh6F4",
+        "station:kalasipalya:platform:7",
+        "station:kalasipalya:platform:mainjn"
+      ],
+      "rationale": "Cluster of 5 stops spanning 79.3 m (<= 120 m diameter); flag major hub/bay cluster for manual validation."
+    },
+    {
+      "canonical_name": "Shivakote",
+      "normalized_name": "shivakote",
+      "lat": 13.133728,
+      "lon": 77.514744,
+      "stop_count": 5,
+      "max_spread_m": 77.9,
+      "bay_tags": [],
+      "gtfs_stop_ids": [
+        "1hYCOCYh",
+        "2jGMmRtc",
+        "4esrOFBZ",
+        "JYJzn4aR",
+        "YoArCal4"
+      ],
+      "rationale": "Cluster of 5 stops spanning 77.9 m (<= 120 m diameter); flag major hub/bay cluster for manual validation."
+    },
+    {
+      "canonical_name": "KR Market",
+      "normalized_name": "kr market",
+      "lat": 12.959535,
+      "lon": 77.576859,
+      "stop_count": 5,
+      "max_spread_m": 77.6,
+      "bay_tags": [
+        "1",
+        "1a",
+        "2",
+        "2a"
+      ],
+      "gtfs_stop_ids": [
+        "2v5k9JPc",
+        "station:kalasipalya:platform:1",
+        "station:kalasipalya:platform:1a",
+        "station:kalasipalya:platform:2",
+        "station:kalasipalya:platform:2a"
+      ],
+      "rationale": "Merged 5 stops spanning 77.6 m with nearby bays ['1', '1a', '2', '2a'] (all cross-bay pairs <= 40 m); verify hub layout."
+    },
+    {
+      "canonical_name": "Jnana Srusti School HSR Layout",
+      "normalized_name": "jnana srusti school hsr layout",
+      "lat": 12.91236,
+      "lon": 77.644602,
+      "stop_count": 5,
+      "max_spread_m": 67.6,
+      "bay_tags": [],
+      "gtfs_stop_ids": [
+        "5hABZBV7",
+        "NJJY8qki",
+        "oEkSS4Cp",
+        "wCgFHMAP",
+        "zAGdvZK5"
+      ],
+      "rationale": "Cluster of 5 stops spanning 67.6 m (<= 120 m diameter); flag major hub/bay cluster for manual validation."
+    },
+    {
+      "canonical_name": "Kuvempunagara Bus Stand (BTM Layout)",
+      "normalized_name": "kuvempunagara bus stand",
+      "lat": 12.916095,
+      "lon": 77.616068,
+      "stop_count": 5,
+      "max_spread_m": 64.5,
+      "bay_tags": [],
+      "gtfs_stop_ids": [
+        "KKASHmOb",
+        "U8e4K9PY",
+        "jWaO3S8S",
+        "station:kuvempunagar",
+        "station:kuvempunagar:platform:main"
+      ],
+      "rationale": "Cluster of 5 stops spanning 64.5 m (<= 120 m diameter); flag major hub/bay cluster for manual validation."
+    },
+    {
+      "canonical_name": "Gunjuru",
+      "normalized_name": "gunjuru",
+      "lat": 12.921082,
+      "lon": 77.736436,
+      "stop_count": 5,
+      "max_spread_m": 61.4,
+      "bay_tags": [],
+      "gtfs_stop_ids": [
+        "0QMAxlEO",
+        "6wSNg3xQ",
+        "WQ0XJj9D",
+        "ha1X6Nsd",
+        "y69Hnp4b"
+      ],
+      "rationale": "Cluster of 5 stops spanning 61.4 m (<= 120 m diameter); flag major hub/bay cluster for manual validation."
+    },
+    {
+      "canonical_name": "Bannerughatta Circle",
+      "normalized_name": "bannerghatta circle",
+      "lat": 12.813724,
+      "lon": 77.581128,
+      "stop_count": 5,
+      "max_spread_m": 45.5,
+      "bay_tags": [],
+      "gtfs_stop_ids": [
+        "FukvyRUl",
+        "K0ZFGKLe",
+        "PVuaeRLB",
+        "h2oo6AGF",
+        "yAtzk9Ot"
+      ],
+      "rationale": "Cluster of 5 stops spanning 45.5 m (<= 120 m diameter); flag major hub/bay cluster for manual validation."
+    },
+    {
+      "canonical_name": "MS Palya",
+      "normalized_name": "ms palya",
+      "lat": 13.081686,
+      "lon": 77.548256,
+      "stop_count": 5,
+      "max_spread_m": 43.8,
+      "bay_tags": [],
+      "gtfs_stop_ids": [
+        "ayrIaaJW",
+        "bYFAIzxs",
+        "ctIALuUv",
+        "s3xTVosC",
+        "ugfiZHm5"
+      ],
+      "rationale": "Cluster of 5 stops spanning 43.8 m (<= 120 m diameter); flag major hub/bay cluster for manual validation."
+    },
+    {
+      "canonical_name": "Koli Farm Gate Bannerughatta Road",
+      "normalized_name": "koli farm gate bannerghatta road",
+      "lat": 12.841564,
+      "lon": 77.588582,
+      "stop_count": 5,
+      "max_spread_m": 36.7,
+      "bay_tags": [],
+      "gtfs_stop_ids": [
+        "0TVSqHEa",
+        "2CcH2heE",
+        "9Sue9FCS",
+        "SFzrNj1s",
+        "mbP07nDB"
+      ],
+      "rationale": "Cluster of 5 stops spanning 36.7 m (<= 120 m diameter); flag major hub/bay cluster for manual validation."
+    },
+    {
+      "canonical_name": "Jambu Savari Dinne",
+      "normalized_name": "jambu savari dinne",
+      "lat": 12.865754,
+      "lon": 77.580974,
+      "stop_count": 5,
+      "max_spread_m": 21.0,
+      "bay_tags": [],
+      "gtfs_stop_ids": [
+        "9Y3hZlke",
+        "BvYkYLrk",
+        "cxasc6dC",
+        "h57WWrTZ",
+        "j3YNstEE"
+      ],
+      "rationale": "Cluster of 5 stops spanning 21.0 m (<= 120 m diameter); flag major hub/bay cluster for manual validation."
+    },
+    {
+      "canonical_name": "Ashoka Pillar",
+      "normalized_name": "ashoka pillar",
+      "lat": 12.943153,
+      "lon": 77.585155,
+      "stop_count": 4,
+      "max_spread_m": 119.7,
+      "bay_tags": [],
+      "gtfs_stop_ids": [
+        "6JZ0zYCb",
+        "Zz2jNNHR",
+        "uo0eGnvu",
+        "yGBlG1Y9"
+      ],
+      "rationale": "Cluster of 4 stops spanning 119.7 m (<= 120 m diameter); flag major hub/bay cluster for manual validation."
+    },
+    {
+      "canonical_name": "SOPHIYA School",
+      "normalized_name": "sophiya school",
+      "lat": 12.985923,
+      "lon": 77.58908,
+      "stop_count": 4,
+      "max_spread_m": 118.7,
+      "bay_tags": [],
+      "gtfs_stop_ids": [
+        "6p5r8WrC",
+        "DlCEQH7E",
+        "aFoXsqWG",
+        "t2fanB3B"
+      ],
+      "rationale": "Cluster of 4 stops spanning 118.7 m (<= 120 m diameter); flag major hub/bay cluster for manual validation."
+    },
+    {
+      "canonical_name": "Bengaluru University Quarters",
+      "normalized_name": "bengaluru university quarters",
+      "lat": 12.95189,
+      "lon": 77.499815,
+      "stop_count": 4,
+      "max_spread_m": 117.4,
+      "bay_tags": [],
+      "gtfs_stop_ids": [
+        "163zi8DJ",
+        "BXB5QzUl",
+        "dXKjasil",
+        "wnBP6y4P"
+      ],
+      "rationale": "Cluster of 4 stops spanning 117.4 m (<= 120 m diameter); flag major hub/bay cluster for manual validation."
+    },
+    {
+      "canonical_name": "Jayanagara Metro Station",
+      "normalized_name": "jayanagara metro station",
+      "lat": 12.92913,
+      "lon": 77.580295,
+      "stop_count": 4,
+      "max_spread_m": 116.6,
+      "bay_tags": [],
+      "gtfs_stop_ids": [
+        "PUKJICTR",
+        "cPnnjFsu",
+        "e77d2DR6",
+        "pAuWKf6P"
+      ],
+      "rationale": "Cluster of 4 stops spanning 116.6 m (<= 120 m diameter); flag major hub/bay cluster for manual validation."
+    },
+    {
+      "canonical_name": "Rajarajeshwari Gate",
+      "normalized_name": "rajarajeshwari gate",
+      "lat": 12.93601,
+      "lon": 77.518277,
+      "stop_count": 4,
+      "max_spread_m": 113.0,
+      "bay_tags": [],
+      "gtfs_stop_ids": [
+        "QivIlrhZ",
+        "hQM5NXsI",
+        "kJN4jJDo",
+        "vuZwjIIw"
+      ],
+      "rationale": "Cluster of 4 stops spanning 113.0 m (<= 120 m diameter); flag major hub/bay cluster for manual validation."
+    },
+    {
+      "canonical_name": "Jayanagar 6 block",
+      "normalized_name": "jayanagar 6 block",
+      "lat": 12.930765,
+      "lon": 77.578203,
+      "stop_count": 4,
+      "max_spread_m": 112.1,
+      "bay_tags": [],
+      "gtfs_stop_ids": [
+        "818BXVu4",
+        "TYybnZ3o",
+        "UZqG5Vht",
+        "nbgH2735"
+      ],
+      "rationale": "Cluster of 4 stops spanning 112.1 m (<= 120 m diameter); flag major hub/bay cluster for manual validation."
+    },
+    {
+      "canonical_name": "Malleshwara Circle",
+      "normalized_name": "malleshwara circle",
+      "lat": 12.997015,
+      "lon": 77.56883,
+      "stop_count": 4,
+      "max_spread_m": 110.5,
+      "bay_tags": [],
+      "gtfs_stop_ids": [
+        "08iLxddU",
+        "5BKSkFBQ",
+        "Wa6OCwIe",
+        "lDCwrcKq"
+      ],
+      "rationale": "Cluster of 4 stops spanning 110.5 m (<= 120 m diameter); flag major hub/bay cluster for manual validation."
+    },
+    {
+      "canonical_name": "Bashyam Circle Sadashivanagara",
+      "normalized_name": "bashyam circle sadashivanagara",
+      "lat": 13.006177,
+      "lon": 77.57892,
+      "stop_count": 4,
+      "max_spread_m": 108.8,
+      "bay_tags": [],
+      "gtfs_stop_ids": [
+        "LhPIZd79",
+        "R43XdWhE",
+        "Xyer3yWg",
+        "uEsVq0cg"
+      ],
+      "rationale": "Cluster of 4 stops spanning 108.8 m (<= 120 m diameter); flag major hub/bay cluster for manual validation."
+    },
+    {
+      "canonical_name": "Konanakunte Cross",
+      "normalized_name": "konanakunte cross",
+      "lat": 12.88975,
+      "lon": 77.563797,
+      "stop_count": 4,
+      "max_spread_m": 108.8,
+      "bay_tags": [],
+      "gtfs_stop_ids": [
+        "24JoIgPf",
+        "ITQhkrKz",
+        "nPR3Zpbg",
+        "nnUrMlFx"
+      ],
+      "rationale": "Cluster of 4 stops spanning 108.8 m (<= 120 m diameter); flag major hub/bay cluster for manual validation."
+    },
+    {
+      "canonical_name": "Tumkur Road Junction",
+      "normalized_name": "tumkur road junction",
+      "lat": 13.097905,
+      "lon": 77.385783,
+      "stop_count": 4,
+      "max_spread_m": 108.0,
+      "bay_tags": [],
+      "gtfs_stop_ids": [
+        "0xWBHZ2w",
+        "rtJRU0NT",
+        "sRpnA5ab",
+        "tJxvEM9m"
+      ],
+      "rationale": "Cluster of 4 stops spanning 108.0 m (<= 120 m diameter); flag major hub/bay cluster for manual validation."
+    },
+    {
+      "canonical_name": "CS-Kempegowda Bus Station",
+      "normalized_name": "kempegowda bus station",
+      "lat": 12.977929,
+      "lon": 77.571285,
+      "stop_count": 4,
+      "max_spread_m": 107.1,
+      "bay_tags": [
+        "19",
+        "29"
+      ],
+      "gtfs_stop_ids": [
+        "Cll0MdXv",
+        "ZL5yEBlN",
+        "station:majestic:platform:19",
+        "station:majestic:platform:29"
+      ],
+      "rationale": "Merged 4 stops spanning 107.1 m with nearby bays ['19', '29'] (all cross-bay pairs <= 40 m); verify hub layout."
+    }
+  ]
+}

@@ -85,6 +85,9 @@ data/cache/
 *.sqlite3
 *.db
 
+# Large reproducible GTFS compilation artifact (M3C Decision 1)
+/data/bengaluru/gtfs_compiled/route_patterns_summary.json
+
 # IDE & Editor
 .vscode/
 .idea/

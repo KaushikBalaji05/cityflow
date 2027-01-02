@@ -32,38 +32,82 @@ class LiveMobilityState:
         # (route_id, stop_id) -> TransitDelayEvent
         self._current_transit_delays: Dict[Tuple[str, str], TransitDelayEvent] = {}
 
-        # Default corridors in Bengaluru
+        # Default corridors in Bengaluru (aligned with BengaluruMobilitySimulator segments
+        # and canonical data/bengaluru/network.json routes; no phantom/orphan references).
         self._corridor_definitions = {
             "Outer Ring Road (Silk Board to Marathahalli)": {
                 "free_flow_kmh": 45.0,
                 "segments": ["orr_silk_board_bellandur", "orr_bellandur_marathahalli"],
-                "routes": ["bmtc_500d_northbound", "bmtc_500d_southbound"]
+                "routes": [
+                    "bmtc_500d_northbound", "bmtc_500d_southbound",
+                    "bmtc_v500ca_eastbound", "bmtc_v500ca_westbound",
+                    "bmtc_342f_eastbound", "bmtc_342f_westbound",
+                ]
             },
             "Whitefield ITPL Corridor": {
                 "free_flow_kmh": 35.0,
                 "segments": ["wf_itpl_hopefarm", "wf_itpl_krpuram"],
-                "routes": ["bmtc_335e_eastbound", "bmtc_335e_westbound", "metro_purple_eastbound", "metro_purple_westbound"]
+                "routes": [
+                    "bmtc_335e_eastbound", "bmtc_335e_westbound",
+                    "metro_purple_eastbound", "metro_purple_westbound",
+                    "bmtc_507_eastbound", "bmtc_507_westbound",
+                ]
             },
             "Hosur Road / Silk Board Corridor": {
                 "free_flow_kmh": 40.0,
                 "segments": ["hosur_silkboard_bommanahalli", "hosur_madiwala_silkboard"],
-                "routes": ["bmtc_g4_southbound", "bmtc_g4_northbound", "bmtc_201_eastbound", "bmtc_201_westbound"]
+                "routes": [
+                    "bmtc_g4_southbound", "bmtc_g4_northbound",
+                    "bmtc_g3_southbound", "bmtc_g3_northbound",
+                    "bmtc_600f_eastbound", "bmtc_600f_westbound",
+                    "bmtc_201_eastbound", "bmtc_201_westbound",
+                    "bmtc_mf5_northbound", "bmtc_mf5_southbound",
+                ]
             },
             "Old Madras Road (Indiranagar to KR Puram)": {
                 "free_flow_kmh": 40.0,
-                "segments": ["omr_indiranagar_svroad", "omr_svroad_krpuram"],
+                "segments": ["omr_indiranagar_svroad"],
                 "routes": ["bmtc_335e_eastbound", "metro_purple_eastbound", "metro_purple_westbound"]
             },
             "Hebbal Flyover / Airport Corridor": {
                 "free_flow_kmh": 55.0,
-                "segments": ["airport_hebbal_yelahanka", "bellary_mekhri_hebbal"],
-                "routes": ["bmtc_kia9_northbound", "bmtc_kia9_southbound", "bmtc_500d_northbound"]
+                "segments": ["airport_hebbal_yelahanka"],
+                "routes": [
+                    "bmtc_290e_northbound", "bmtc_290e_southbound",
+                    "bmtc_401_northbound", "bmtc_401_southbound",
+                    "bmtc_501c_northbound", "bmtc_501c_southbound",
+                    "bmtc_500d_northbound",
+                ]
             },
             "Central CBD (Majestic - MG Road)": {
                 "free_flow_kmh": 30.0,
-                "segments": ["cbd_majestic_corp", "cbd_corp_mgroad"],
-                "routes": ["bmtc_365_southbound", "bmtc_365_northbound", "metro_purple_eastbound", "metro_purple_westbound"]
-            }
+                "segments": ["cbd_majestic_corp"],
+                "routes": [
+                    "bmtc_365_southbound", "bmtc_365_northbound",
+                    "bmtc_13_northbound", "bmtc_13_southbound",
+                    "metro_purple_eastbound", "metro_purple_westbound",
+                ]
+            },
+            "West Bengaluru (Peenya - Kengeri - Banashankari)": {
+                "free_flow_kmh": 40.0,
+                "segments": ["west_tumkur_peenya_kengeri"],
+                "routes": [
+                    "bmtc_401m_northbound", "bmtc_401m_southbound",
+                    "bmtc_252f_westbound", "bmtc_252f_eastbound",
+                    "bmtc_225c_southbound", "bmtc_225c_northbound",
+                    "bmtc_375d_westbound", "bmtc_375d_eastbound",
+                    "bmtc_mf12_northbound", "bmtc_mf12_southbound",
+                ]
+            },
+            "Namma Metro Green, Yellow & Pink Lines": {
+                "free_flow_kmh": 35.0,
+                "segments": ["metro_north_south_yellow_pink"],
+                "routes": [
+                    "metro_green_southbound", "metro_green_northbound",
+                    "metro_yellow_southbound", "metro_yellow_northbound",
+                    "metro_pink_northbound", "metro_pink_southbound",
+                ]
+            },
         }
 
     def record_traffic_event(self, event: TrafficEvent) -> None:
@@ -153,22 +197,24 @@ class LiveMobilityState:
         """
         with self._lock:
             new_delays: Dict[Tuple[str, str, str], int] = {}
-            applied = 0
             for (route_id, stop_id), delay_ev in self._current_transit_delays.items():
                 if delay_ev.delay_seconds > 0:
-                    # Look up adjacent segment in the route that reaches stop_id
                     route = network.routes.get(route_id)
                     if route:
                         stops = route.get("stops", [])
                         if stop_id in stops:
                             idx = stops.index(stop_id)
-                            # Apply delay to incoming segment
-                            from_stop = stops[idx - 1] if idx > 0 else stops[0]
-                            to_stop = stop_id
-                            new_delays[(from_stop, to_stop, route_id)] = max(0, int(delay_ev.delay_seconds))
-                            applied += 1
+                            if idx > 0:
+                                from_stop, to_stop = stops[idx - 1], stop_id
+                            elif len(stops) >= 2:
+                                from_stop, to_stop = stops[0], stops[1]
+                            else:
+                                continue
+                            seg_key = (from_stop, to_stop, route_id)
+                            delay_val = max(0, int(delay_ev.delay_seconds))
+                            new_delays[seg_key] = max(new_delays.get(seg_key, 0), delay_val)
             network.replace_dynamic_delays(new_delays)
-            return applied
+            return len(new_delays)
 
     def reset_state(self, network=None) -> None:
         with self._lock:

@@ -719,6 +719,7 @@ button svg, a svg { flex-shrink: 0; }
 .timeline-intermediate summary::-webkit-details-marker { display: none; }
 .timeline-intermediate p { margin-top: 4px; font-size: 12px; color: var(--ink-muted); line-height: 1.5; }
 .timeline-source-link { display: inline-block; margin-top: 4px; font-size: 11px; color: var(--ink-muted); text-decoration: underline; }
+.timeline-source-note { display: inline-block; margin-top: 4px; font-size: 11px; color: var(--ink-muted); }
 .timeline-approx-note {
   margin-top: 5px;
   display: inline-flex;

@@ -436,14 +436,18 @@ def test_concurrent_routing_reads_with_atomic_live_delay_updates_and_resets():
     baseline_dur = engine.plan_journey(req).journeys[0].total_duration_sec
     route = network.routes["bmtc_500d_southbound"]
     stops = route["stops"]
-    seg1 = (stops[0], stops[1], "bmtc_500d_southbound")
-    seg2 = (stops[1], stops[2], "bmtc_500d_southbound")
-    batch_delay = {seg1: 600, seg2: 600}
+    # Pick mid-corridor segments beyond origin/destination walk radius so the
+    # atomic snapshot test measures an unbypassable +400s delay on 500-D
+    # (below the 6621s 500-D -> 290-E -> 13 -> V-500CA detour added in Batch 4).
+    mid = len(stops) // 2
+    seg1 = (stops[mid], stops[mid + 1], "bmtc_500d_southbound")
+    seg2 = (stops[mid + 1], stops[mid + 2], "bmtc_500d_southbound")
+    batch_delay = {seg1: 200, seg2: 200}
 
-    # Known consistent all-or-nothing delayed duration (+1200s total)
+    # Known consistent all-or-nothing delayed duration (+400s total)
     network.replace_dynamic_delays(batch_delay)
     delayed_dur = engine.plan_journey(req).journeys[0].total_duration_sec
-    assert delayed_dur == baseline_dur + 1200
+    assert delayed_dur == baseline_dur + 400
     network.clear_dynamic_delays()
 
     allowed_durations = {baseline_dur, delayed_dur}

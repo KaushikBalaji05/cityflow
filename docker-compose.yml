@@ -80,6 +80,8 @@ services:
       USE_POSTGIS: "true"
       NETWORK_DATA_PATH: /data/bengaluru/network.json
       TRANSIT_GEOMETRY_PATH: /data/geometry/transit.json
+      ENABLE_GTFS_GEOMETRY: "true"
+      GTFS_GEOMETRY_PATHS: /data/bengaluru/gtfs_compiled/batch1_geometries.json,/data/bengaluru/gtfs_compiled/batch2_geometries.json,/data/bengaluru/gtfs_compiled/batch3_geometries.json,/data/bengaluru/gtfs_compiled/batch4_geometries.json
       WALKING_RADIUS_METERS: ${WALKING_RADIUS_METERS:-3000}
     volumes:
       - ./data/bengaluru:/data/bengaluru:ro

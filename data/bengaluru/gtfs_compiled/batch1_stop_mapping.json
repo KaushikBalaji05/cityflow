@@ -1,0 +1,2253 @@
+{
+  "source": "https://github.com/Vonter/bmtc-gtfs",
+  "feed_version": "20261228",
+  "archive_sha256": "61676fea58a92ace8e60309bfa306b7e0a1d9f3e997d6ec185a1add674b349f8",
+  "license": "ODbL-1.0",
+  "routes": [
+    {
+      "route_id": "bmtc_500d_northbound",
+      "action": "repair",
+      "gtfs_route_id": "BMTC:547f8d325735",
+      "gtfs_direction_id": "0",
+      "direction": "northbound",
+      "stop_count": 36,
+      "segment_count": 35,
+      "trip_count": 172,
+      "raw_median_headway_sec": 300,
+      "headway_sec": 300,
+      "shape_id": "5TOdeIPI",
+      "segments_mapped": 35,
+      "segments_missing": 0
+    },
+    {
+      "route_id": "bmtc_500d_southbound",
+      "action": "repair",
+      "gtfs_route_id": "BMTC:547f8d325735",
+      "gtfs_direction_id": "1",
+      "direction": "southbound",
+      "stop_count": 36,
+      "segment_count": 35,
+      "trip_count": 166,
+      "raw_median_headway_sec": 300,
+      "headway_sec": 300,
+      "shape_id": "O8oSF0Jc",
+      "segments_mapped": 34,
+      "segments_missing": 1
+    },
+    {
+      "route_id": "bmtc_365_northbound",
+      "action": "repair",
+      "gtfs_route_id": "BMTC:a0d04378f379",
+      "gtfs_direction_id": "0",
+      "direction": "northbound",
+      "stop_count": 40,
+      "segment_count": 39,
+      "trip_count": 69,
+      "raw_median_headway_sec": 600,
+      "headway_sec": 600,
+      "shape_id": "pylGaR50",
+      "segments_mapped": 39,
+      "segments_missing": 0
+    },
+    {
+      "route_id": "bmtc_365_southbound",
+      "action": "repair",
+      "gtfs_route_id": "BMTC:a0d04378f379",
+      "gtfs_direction_id": "1",
+      "direction": "southbound",
+      "stop_count": 43,
+      "segment_count": 42,
+      "trip_count": 72,
+      "raw_median_headway_sec": 600,
+      "headway_sec": 600,
+      "shape_id": "JuWukDXT",
+      "segments_mapped": 42,
+      "segments_missing": 0
+    },
+    {
+      "route_id": "bmtc_g4_northbound",
+      "action": "add",
+      "gtfs_route_id": "BMTC:428d2cd439bb",
+      "gtfs_direction_id": "0",
+      "direction": "northbound",
+      "stop_count": 36,
+      "segment_count": 35,
+      "trip_count": 51,
+      "raw_median_headway_sec": 900,
+      "headway_sec": 900,
+      "shape_id": "ksAQXR3Z",
+      "segments_mapped": 35,
+      "segments_missing": 0
+    },
+    {
+      "route_id": "bmtc_g4_southbound",
+      "action": "add",
+      "gtfs_route_id": "BMTC:428d2cd439bb",
+      "gtfs_direction_id": "1",
+      "direction": "southbound",
+      "stop_count": 37,
+      "segment_count": 36,
+      "trip_count": 49,
+      "raw_median_headway_sec": 1200,
+      "headway_sec": 1200,
+      "shape_id": "rbNeosYb",
+      "segments_mapped": 36,
+      "segments_missing": 0
+    },
+    {
+      "route_id": "bmtc_mf12_northbound",
+      "action": "add",
+      "gtfs_route_id": "BMTC:ee032b944e72",
+      "gtfs_direction_id": "0",
+      "direction": "northbound",
+      "stop_count": 21,
+      "segment_count": 20,
+      "trip_count": 95,
+      "raw_median_headway_sec": 600,
+      "headway_sec": 600,
+      "shape_id": "FeCmCYf0",
+      "segments_mapped": 20,
+      "segments_missing": 0
+    },
+    {
+      "route_id": "bmtc_mf12_southbound",
+      "action": "add",
+      "gtfs_route_id": "BMTC:ee032b944e72",
+      "gtfs_direction_id": "1",
+      "direction": "southbound",
+      "stop_count": 19,
+      "segment_count": 18,
+      "trip_count": 92,
+      "raw_median_headway_sec": 600,
+      "headway_sec": 600,
+      "shape_id": "jGgR1tQf",
+      "segments_mapped": 18,
+      "segments_missing": 0
+    },
+    {
+      "route_id": "bmtc_375d_westbound",
+      "action": "add",
+      "gtfs_route_id": "BMTC:f24361ed9448",
+      "gtfs_direction_id": "0",
+      "direction": "westbound",
+      "stop_count": 23,
+      "segment_count": 22,
+      "trip_count": 183,
+      "raw_median_headway_sec": 300,
+      "headway_sec": 300,
+      "shape_id": "NjndpGKT",
+      "segments_mapped": 22,
+      "segments_missing": 0
+    },
+    {
+      "route_id": "bmtc_375d_eastbound",
+      "action": "add",
+      "gtfs_route_id": "BMTC:f24361ed9448",
+      "gtfs_direction_id": "1",
+      "direction": "eastbound",
+      "stop_count": 23,
+      "segment_count": 22,
+      "trip_count": 200,
+      "raw_median_headway_sec": 300,
+      "headway_sec": 300,
+      "shape_id": "m7SKITzf",
+      "segments_mapped": 22,
+      "segments_missing": 0
+    }
+  ],
+  "new_stops_count": 129,
+  "reused_stops_count": 17,
+  "clamped_segment_durations": [],
+  "coordinate_alignments": [
+    {
+      "stop_id": "bus_agara_junction",
+      "old_lat": 12.919,
+      "old_lon": 77.6515,
+      "new_lat": 12.924425,
+      "new_lon": 77.650505,
+      "shift_m": 612.8,
+      "stage": "3D-B1",
+      "source": "Vonter/bmtc-gtfs 20261228 stops ['AwPbiPsq', 'FT6yjW33'] (GTFS-derived alignment; not independently OSM-surveyed)",
+      "confidence": "medium",
+      "reason": "Old hand-entered coord was 598.5 m S of GTFS Agara Junction (500-D); aligned to GTFS centroid."
+    },
+    {
+      "stop_id": "bus_hsr_layout_bd6",
+      "old_lat": 12.9115,
+      "old_lon": 77.6388,
+      "new_lat": 12.91628,
+      "new_lon": 77.634965,
+      "shift_m": 674.7,
+      "stage": "3D-B1",
+      "source": "Vonter/bmtc-gtfs 20261228 stops ['LRqQwtoA', 'iNiZYh1g'] (GTFS-derived alignment; not independently OSM-surveyed)",
+      "confidence": "medium",
+      "reason": "Old hand-entered coord was 650.7 m SE of GTFS 14th Main HSR Layout (500-D); aligned to GTFS centroid."
+    },
+    {
+      "stop_id": "bus_kadubeesanahalli",
+      "old_lat": 12.9385,
+      "old_lon": 77.694,
+      "new_lat": 12.94259,
+      "new_lon": 77.69704,
+      "shift_m": 561.6,
+      "stage": "3D-B1",
+      "source": "Vonter/bmtc-gtfs 20261228 stops ['taVpv34i'] (GTFS-derived alignment; not independently OSM-surveyed)",
+      "confidence": "medium",
+      "reason": "Old hand-entered coord was 561.6 m SW of GTFS Kadubisanahalli (500-D); aligned to GTFS coord."
+    },
+    {
+      "stop_id": "bus_kalyan_nagar",
+      "old_lat": 13.02,
+      "old_lon": 77.645,
+      "new_lat": 13.02564,
+      "new_lon": 77.6406,
+      "shift_m": 787.7,
+      "stage": "3D-B1",
+      "source": "Vonter/bmtc-gtfs 20261228 stops ['JfNOIhgj'] (GTFS-derived alignment; not independently OSM-surveyed)",
+      "confidence": "medium",
+      "reason": "Old hand-entered coord was 787.7 m SE of GTFS 80ft Rd Kalyan Nagar (500-D); aligned to GTFS centroid."
+    }
+  ],
+  "candidate_metro_transfers": [
+    {
+      "bus_stop_id": "bus_gtfs_tavarekere_metro_station_bannerughat_a1dac8",
+      "bus_stop_name": "Tavarekere Metro Station(Bannerughatta Road)",
+      "metro_stop_id": "metro_suddagunte_palya",
+      "metro_stop_name": "Suddagunte Palya (Tavarekere) Metro Station",
+      "haversine_m": 37.6,
+      "auto_transfer_walk_m": 45.1,
+      "status": "auto_transfer_generated_at_runtime",
+      "confidence": "high"
+    },
+    {
+      "bus_stop_id": "bus_gtfs_mysore_road_metro_station_673946",
+      "bus_stop_name": "Mysore Road Metro Station",
+      "metro_stop_id": "metro_mysuru_road",
+      "metro_stop_name": "Mysuru Road Metro Station",
+      "haversine_m": 39.9,
+      "auto_transfer_walk_m": 47.8,
+      "status": "auto_transfer_generated_at_runtime",
+      "confidence": "high"
+    },
+    {
+      "bus_stop_id": "bus_gtfs_apollo_hospital_bannerughatta_road_bd6bce",
+      "bus_stop_name": "Apollo Hospital (Bannerughatta Road)",
+      "metro_stop_id": "metro_iim_bangalore",
+      "metro_stop_name": "IIM Bangalore Metro Station",
+      "haversine_m": 57.9,
+      "auto_transfer_walk_m": 69.4,
+      "status": "auto_transfer_generated_at_runtime",
+      "confidence": "high"
+    },
+    {
+      "bus_stop_id": "bus_gtfs_hulimavu_gate_1a05c9",
+      "bus_stop_name": "Hulimavu Gate",
+      "metro_stop_id": "metro_hulimavu",
+      "metro_stop_name": "Hulimavu Metro Station",
+      "haversine_m": 65.1,
+      "auto_transfer_walk_m": 78.1,
+      "status": "auto_transfer_generated_at_runtime",
+      "confidence": "high"
+    },
+    {
+      "bus_stop_id": "bus_gtfs_attiguppe_metro_station_d2ee10",
+      "bus_stop_name": "Attiguppe Metro Station (Bus Stop)",
+      "metro_stop_id": "metro_attiguppe",
+      "metro_stop_name": "Attiguppe Metro Station",
+      "haversine_m": 68.2,
+      "auto_transfer_walk_m": 81.8,
+      "status": "auto_transfer_generated_at_runtime",
+      "confidence": "high"
+    },
+    {
+      "bus_stop_id": "bus_gtfs_deepanjalinagara_6a5c46",
+      "bus_stop_name": "Deepanjalinagara (South)",
+      "metro_stop_id": "metro_deepanjali_nagar",
+      "metro_stop_name": "Deepanjali Nagar Metro Station",
+      "haversine_m": 75.2,
+      "auto_transfer_walk_m": 90.2,
+      "status": "auto_transfer_generated_at_runtime",
+      "confidence": "high"
+    },
+    {
+      "bus_stop_id": "bus_gtfs_vijayanagara_2939e5",
+      "bus_stop_name": "Vijayanagara",
+      "metro_stop_id": "metro_vijayanagar",
+      "metro_stop_name": "Vijayanagar Metro Station",
+      "haversine_m": 117.5,
+      "auto_transfer_walk_m": 141.0,
+      "status": "auto_transfer_generated_at_runtime",
+      "confidence": "high"
+    },
+    {
+      "bus_stop_id": "bus_gtfs_loyola_school_bannerughatta_road_e60cf3",
+      "bus_stop_name": "Loyola School Bannerughatta Road",
+      "metro_stop_id": "metro_kalena_agrahara",
+      "metro_stop_name": "Kalena Agrahara Metro Station",
+      "haversine_m": 121.6,
+      "auto_transfer_walk_m": 146.0,
+      "status": "auto_transfer_generated_at_runtime",
+      "confidence": "medium_needs_pedestrian_check"
+    },
+    {
+      "bus_stop_id": "bus_gtfs_kengeri_bus_stand_44cb06",
+      "bus_stop_name": "Kengeri Bus Stand",
+      "metro_stop_id": "metro_kengeri_bus_terminal",
+      "metro_stop_name": "Kengeri Bus Terminal Metro Station",
+      "haversine_m": 145.4,
+      "auto_transfer_walk_m": 174.5,
+      "status": "auto_transfer_generated_at_runtime",
+      "confidence": "medium_needs_pedestrian_check"
+    },
+    {
+      "bus_stop_id": "bus_gtfs_deepanjalinagara_d4760b",
+      "bus_stop_name": "Deepanjalinagara (North)",
+      "metro_stop_id": "metro_deepanjali_nagar",
+      "metro_stop_name": "Deepanjali Nagar Metro Station",
+      "haversine_m": 207.8,
+      "auto_transfer_walk_m": 249.3,
+      "status": "auto_transfer_generated_at_runtime",
+      "confidence": "medium_needs_pedestrian_check"
+    },
+    {
+      "bus_stop_id": "bus_gtfs_nayandahalli_junction_bf66a1",
+      "bus_stop_name": "Nayandahalli Junction (West)",
+      "metro_stop_id": "metro_mysuru_road",
+      "metro_stop_name": "Mysuru Road Metro Station",
+      "haversine_m": 242.1,
+      "auto_transfer_walk_m": 290.5,
+      "status": "auto_transfer_generated_at_runtime",
+      "confidence": "medium_needs_pedestrian_check"
+    },
+    {
+      "bus_stop_id": "bus_gtfs_ananda_ashrama_bgt_rd_b4ef1e",
+      "bus_stop_name": "Ananda Ashrama (BGT Rd) (North)",
+      "metro_stop_id": "metro_suddagunte_palya",
+      "metro_stop_name": "Suddagunte Palya (Tavarekere) Metro Station",
+      "haversine_m": 262.8,
+      "auto_transfer_walk_m": 315.4,
+      "status": "auto_transfer_generated_at_runtime",
+      "confidence": "medium_needs_pedestrian_check"
+    },
+    {
+      "bus_stop_id": "bus_gtfs_kr_circle_be114b",
+      "bus_stop_name": "KR Circle",
+      "metro_stop_id": "metro_central_college",
+      "metro_stop_name": "Sir M. Visvesvaraya (Central College) Metro",
+      "haversine_m": 267.2,
+      "auto_transfer_walk_m": 320.7,
+      "status": "auto_transfer_generated_at_runtime",
+      "confidence": "medium_needs_pedestrian_check"
+    },
+    {
+      "bus_stop_id": "bus_gtfs_jp_nagara_3rd_phase_gd_mara_576afb",
+      "bus_stop_name": "JP Nagara 3rd Phase (GD Mara)",
+      "metro_stop_id": "metro_jp_nagar_4th_phase",
+      "metro_stop_name": "JP Nagar 4th Phase Metro Station",
+      "haversine_m": 269.2,
+      "auto_transfer_walk_m": 323.0,
+      "status": "auto_transfer_generated_at_runtime",
+      "confidence": "medium_needs_pedestrian_check"
+    },
+    {
+      "bus_stop_id": "bus_gtfs_bcc_layout_cross_48c1a9",
+      "bus_stop_name": "BCC Layout Cross",
+      "metro_stop_id": "metro_deepanjali_nagar",
+      "metro_stop_name": "Deepanjali Nagar Metro Station",
+      "haversine_m": 290.9,
+      "auto_transfer_walk_m": 349.1,
+      "status": "auto_transfer_generated_at_runtime",
+      "confidence": "medium_needs_pedestrian_check"
+    },
+    {
+      "bus_stop_id": "bus_gtfs_meenakshi_temple_ff679b",
+      "bus_stop_name": "Meenakshi Temple",
+      "metro_stop_id": "metro_kalena_agrahara",
+      "metro_stop_name": "Kalena Agrahara Metro Station",
+      "haversine_m": 318.3,
+      "auto_transfer_walk_m": 382.0,
+      "status": "auto_transfer_generated_at_runtime",
+      "confidence": "medium_needs_pedestrian_check"
+    },
+    {
+      "bus_stop_id": "bus_gtfs_nayandahalli_junction_e5acab",
+      "bus_stop_name": "Nayandahalli Junction (East)",
+      "metro_stop_id": "metro_mysuru_road",
+      "metro_stop_name": "Mysuru Road Metro Station",
+      "haversine_m": 322.6,
+      "auto_transfer_walk_m": 387.1,
+      "status": "auto_transfer_generated_at_runtime",
+      "confidence": "medium_needs_pedestrian_check"
+    },
+    {
+      "bus_stop_id": "bus_gtfs_mysore_bank_ec66b2",
+      "bus_stop_name": "Mysore Bank",
+      "metro_stop_id": "metro_central_college",
+      "metro_stop_name": "Sir M. Visvesvaraya (Central College) Metro",
+      "haversine_m": 327.3,
+      "auto_transfer_walk_m": 392.7,
+      "status": "auto_transfer_generated_at_runtime",
+      "confidence": "medium_needs_pedestrian_check"
+    },
+    {
+      "bus_stop_id": "bus_gtfs_maharani_college_2c3db8",
+      "bus_stop_name": "Maharani College",
+      "metro_stop_id": "metro_central_college",
+      "metro_stop_name": "Sir M. Visvesvaraya (Central College) Metro",
+      "haversine_m": 328.5,
+      "auto_transfer_walk_m": 394.2,
+      "status": "auto_transfer_generated_at_runtime",
+      "confidence": "medium_needs_pedestrian_check"
+    },
+    {
+      "bus_stop_id": "bus_gtfs_mico_layout_checkpost_gopalan_mall_245f0c",
+      "bus_stop_name": "MICO Layout Checkpost Gopalan Mall",
+      "metro_stop_id": "metro_jayadeva_hospital",
+      "metro_stop_name": "Jayadeva Hospital Metro Station",
+      "haversine_m": 330.8,
+      "auto_transfer_walk_m": 397.0,
+      "status": "auto_transfer_generated_at_runtime",
+      "confidence": "medium_needs_pedestrian_check"
+    }
+  ],
+  "stop_mappings": [
+    {
+      "canonical_stop_id": "bus_agara_junction",
+      "action": "reused_updated_coords",
+      "name": "Agara Junction Bus Stop",
+      "lat": 12.924425,
+      "lon": 77.650505,
+      "gtfs_stop_ids": [
+        "AwPbiPsq",
+        "FT6yjW33"
+      ],
+      "note": "Old hand-entered coord was 598.5 m S of GTFS Agara Junction (500-D); aligned to GTFS centroid."
+    },
+    {
+      "canonical_stop_id": "bus_banashankari_ttmc",
+      "action": "reused_pinned_coords",
+      "name": "Banashankari TTMC Bus Station",
+      "lat": 12.9158,
+      "lon": 77.5739,
+      "gtfs_stop_ids": [
+        "3GQJEct5",
+        "L5OBP0f6"
+      ],
+      "note": "Existing explicit transfer anchor (217-256 m from GTFS)."
+    },
+    {
+      "canonical_stop_id": "bus_bellandur_ecospace",
+      "action": "reused_pinned_coords",
+      "name": "Bellandur Ecospace Bus Stop",
+      "lat": 12.928084,
+      "lon": 77.681145,
+      "gtfs_stop_ids": [
+        "8KuJ8M0D",
+        "Y9w7SxPV"
+      ],
+      "note": "Keep M3B OSM node/14177265441 coord (33-80 m from GTFS)."
+    },
+    {
+      "canonical_stop_id": "bus_central_silk_board",
+      "action": "reused_pinned_coords",
+      "name": "Central Silk Board Bus Interchange",
+      "lat": 12.9172,
+      "lon": 77.6227,
+      "gtfs_stop_ids": [
+        "qg3wD8Qt"
+      ],
+      "note": "Existing explicit transfer anchor (130 m from GTFS)."
+    },
+    {
+      "canonical_stop_id": "bus_corporation",
+      "action": "reused_pinned_coords",
+      "name": "Corporation Circle BMTC",
+      "lat": 12.9678,
+      "lon": 77.5898,
+      "gtfs_stop_ids": [
+        "DAKolxrS"
+      ],
+      "note": "Existing hub stop (133 m from GTFS)."
+    },
+    {
+      "canonical_stop_id": "bus_hebbal_flyover",
+      "action": "reused_pinned_coords",
+      "name": "Hebbal Flyover Bus Station",
+      "lat": 13.038897,
+      "lon": 77.589616,
+      "gtfs_stop_ids": [
+        "Ao1qentb"
+      ],
+      "note": "Keep M3B OSM node/5303349404 coord; GTFS Ao1qentb is 516 m north across Hebbal interchange."
+    },
+    {
+      "canonical_stop_id": "bus_hsr_layout_bd6",
+      "action": "reused_updated_coords",
+      "name": "HSR Layout BDA Complex Bus Stop",
+      "lat": 12.91628,
+      "lon": 77.634965,
+      "gtfs_stop_ids": [
+        "LRqQwtoA",
+        "iNiZYh1g"
+      ],
+      "note": "Old hand-entered coord was 650.7 m SE of GTFS 14th Main HSR Layout (500-D); aligned to GTFS centroid."
+    },
+    {
+      "canonical_stop_id": "bus_iblur_junction",
+      "action": "reused_pinned_coords",
+      "name": "Iblur Junction Bus Stop",
+      "lat": 12.9205,
+      "lon": 77.668,
+      "gtfs_stop_ids": [
+        "EjFsLyjH",
+        "toGMIr3q"
+      ],
+      "note": "GTFS Sarjapura Ring Road Junction = Iblur Junction (172-224 m)."
+    },
+    {
+      "canonical_stop_id": "bus_jayadeva_hospital",
+      "action": "reused_pinned_coords",
+      "name": "Jayadeva Hospital Bus Stop",
+      "lat": 12.9181,
+      "lon": 77.5979,
+      "gtfs_stop_ids": [
+        "4OGlNtEA",
+        "qCNubm2N"
+      ],
+      "note": "Existing explicit transfer anchor (252-318 m from GTFS)."
+    },
+    {
+      "canonical_stop_id": "bus_kadubeesanahalli",
+      "action": "reused_updated_coords",
+      "name": "Kadubeesanahalli Bus Stop",
+      "lat": 12.94259,
+      "lon": 77.69704,
+      "gtfs_stop_ids": [
+        "taVpv34i"
+      ],
+      "note": "Old hand-entered coord was 561.6 m SW of GTFS Kadubisanahalli (500-D); aligned to GTFS coord."
+    },
+    {
+      "canonical_stop_id": "bus_kalyan_nagar",
+      "action": "reused_updated_coords",
+      "name": "Kalyan Nagar (Babusapalya) Bus Stop",
+      "lat": 13.02564,
+      "lon": 77.6406,
+      "gtfs_stop_ids": [
+        "JfNOIhgj"
+      ],
+      "note": "Old hand-entered coord was 787.7 m SE of GTFS 80ft Rd Kalyan Nagar (500-D); aligned to GTFS centroid."
+    },
+    {
+      "canonical_stop_id": "bus_kr_puram_railway",
+      "action": "reused_pinned_coords",
+      "name": "KR Puram Railway Station Bus Stop",
+      "lat": 12.9995,
+      "lon": 77.6765,
+      "gtfs_stop_ids": [
+        "2OAdgcEa",
+        "j2LDDl32"
+      ],
+      "note": "Existing explicit transfer anchor; GTFS 54-99 m."
+    },
+    {
+      "canonical_stop_id": "bus_mahadevapura",
+      "action": "reused_pinned_coords",
+      "name": "Mahadevapura (Doddanekundi) Bus Stop",
+      "lat": 12.988286,
+      "lon": 77.68952,
+      "gtfs_stop_ids": [
+        "iosIIbDF",
+        "o1bD4vQy"
+      ],
+      "note": "Keep M3B OSM node/12362143901 coord (6.6-68 m from GTFS)."
+    },
+    {
+      "canonical_stop_id": "bus_majestic_kbs",
+      "action": "reused_pinned_coords",
+      "name": "Kempegowda Bus Station (Majestic KBS)",
+      "lat": 12.9772,
+      "lon": 77.5713,
+      "gtfs_stop_ids": [
+        "5zunAhWl",
+        "ZL5yEBlN"
+      ],
+      "note": "Existing explicit transfer anchor (37-216 m from GTFS)."
+    },
+    {
+      "canonical_stop_id": "bus_manyata_tech_park",
+      "action": "reused_pinned_coords",
+      "name": "Manyata Tech Park (Nagawara) Bus Stop",
+      "lat": 13.041146,
+      "lon": 77.620411,
+      "gtfs_stop_ids": [
+        "BgCC4zrw",
+        "mGeDiWo1"
+      ],
+      "note": "Verified M3B OSM node/7216699946 (47-59 m from GTFS)."
+    },
+    {
+      "canonical_stop_id": "bus_marathahalli_bridge",
+      "action": "reused_pinned_coords",
+      "name": "Marathahalli Bridge Bus Stop",
+      "lat": 12.9562,
+      "lon": 77.7011,
+      "gtfs_stop_ids": [
+        "VptTRd0V"
+      ],
+      "note": "Existing hub stop (159 m from GTFS)."
+    },
+    {
+      "canonical_stop_id": "bus_tin_factory",
+      "action": "reused_pinned_coords",
+      "name": "Tin Factory (Kasturinagar) Bus Stop",
+      "lat": 12.996341,
+      "lon": 77.668722,
+      "gtfs_stop_ids": [
+        "Jv5anQS2",
+        "lQ8Frmts"
+      ],
+      "note": "Keep M3B OSM node/4931120486 coord (31.5 m from metro_benniganahalli)."
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_amc_college_2c83b4",
+      "action": "created",
+      "name": "AMC College",
+      "lat": 12.829715,
+      "lon": 77.58769,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 77.6,
+      "gtfs_stop_ids": [
+        "drQVqShY",
+        "qwEhMC0h"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_ananda_ashrama_bgt_rd_355621",
+      "action": "created",
+      "name": "Ananda Ashrama (BGT Rd) (South)",
+      "lat": 12.92644,
+      "lon": 77.60037,
+      "classification": "singleton",
+      "max_spread_m": 0.0,
+      "gtfs_stop_ids": [
+        "2h91tMdf"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_ananda_ashrama_bgt_rd_b4ef1e",
+      "action": "created",
+      "name": "Ananda Ashrama (BGT Rd) (North)",
+      "lat": 12.9275,
+      "lon": 77.60062,
+      "classification": "singleton",
+      "max_spread_m": 0.0,
+      "gtfs_stop_ids": [
+        "IFU8tFyD"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_ananda_ashrama_bannerughatta_c7b746",
+      "action": "created",
+      "name": "Ananda Ashrama Bannerughatta",
+      "lat": 12.817995,
+      "lon": 77.584035,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 18.5,
+      "gtfs_stop_ids": [
+        "dLX7oeWe",
+        "kLscSIT3"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_anepalya_a96ac4",
+      "action": "created",
+      "name": "Anepalya",
+      "lat": 12.95296,
+      "lon": 77.60525,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 21.7,
+      "gtfs_stop_ids": [
+        "AVYkdxiH",
+        "UHGZCsLl"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_apollo_hospital_bannerughatta_road_bd6bce",
+      "action": "created",
+      "name": "Apollo Hospital (Bannerughatta Road)",
+      "lat": 12.896485,
+      "lon": 77.59986,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 42.7,
+      "gtfs_stop_ids": [
+        "Dm2Jopbb",
+        "hs6k3398"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_arakere_gate_1756a8",
+      "action": "created",
+      "name": "Arakere Gate",
+      "lat": 12.89033,
+      "lon": 77.59802,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 28.0,
+      "gtfs_stop_ids": [
+        "BmXrqrJR",
+        "ERHNng7a"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_arehalli_uttarahalli_4e7c64",
+      "action": "created",
+      "name": "Arehalli (Uttarahalli)",
+      "lat": 12.90853,
+      "lon": 77.53848,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 17.6,
+      "gtfs_stop_ids": [
+        "bNaYTxhh",
+        "nHvtDf1E"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_attiguppe_f99ddd",
+      "action": "created",
+      "name": "Attiguppe",
+      "lat": 12.95799,
+      "lon": 77.5339,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 24.7,
+      "gtfs_stop_ids": [
+        "IfC0V2cA",
+        "zjLxpOFn"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_attiguppe_metro_station_d2ee10",
+      "action": "created",
+      "name": "Attiguppe Metro Station (Bus Stop)",
+      "lat": 12.96245,
+      "lon": 77.53377,
+      "classification": "singleton",
+      "max_spread_m": 0.0,
+      "gtfs_stop_ids": [
+        "r26XWUic"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_b_channasandra_bridge_869166",
+      "action": "created",
+      "name": "B Channasandra Bridge",
+      "lat": 13.01126,
+      "lon": 77.66234,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 17.9,
+      "gtfs_stop_ids": [
+        "9cDtY8ES",
+        "xBJM4QG5"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_b_narayanapura_ring_road_c57bbd",
+      "action": "created",
+      "name": "B Narayanapura Ring Road",
+      "lat": 12.99586,
+      "lon": 77.68402,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 33.2,
+      "gtfs_stop_ids": [
+        "bDqKdght",
+        "xaNCUlh0"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_bcc_layout_cross_48c1a9",
+      "action": "created",
+      "name": "BCC Layout Cross",
+      "lat": 12.95425,
+      "lon": 77.53557,
+      "classification": "singleton",
+      "max_spread_m": 0.0,
+      "gtfs_stop_ids": [
+        "OkeeC5nH"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_bgs_health_city_gate_abhiman_studio_b7b625",
+      "action": "created",
+      "name": "BGS Health City Gate Abhiman Studio",
+      "lat": 12.907145,
+      "lon": 77.49913,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 11.9,
+      "gtfs_stop_ids": [
+        "83PgbzeW",
+        "CbbKMGS9"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_bhel_mysore_road_0f790b",
+      "action": "created",
+      "name": "BHEL Mysore Road",
+      "lat": 12.94873,
+      "lon": 77.53571,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 26.1,
+      "gtfs_stop_ids": [
+        "QWeq6ZjT",
+        "sTDcP19r"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_bpl_bannerughatta_road_c800c8",
+      "action": "created",
+      "name": "BPL Bannerughatta Road",
+      "lat": 12.886965,
+      "lon": 77.596865,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 25.8,
+      "gtfs_stop_ids": [
+        "jSvtZpFX",
+        "wmKd0IZS"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_babusabpalya_669f97",
+      "action": "created",
+      "name": "Babusabpalya",
+      "lat": 13.02267,
+      "lon": 77.647115,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 25.8,
+      "gtfs_stop_ids": [
+        "3RBNDGdt",
+        "bHiO3uiO"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_bannerughatta_circle_9c7e5e",
+      "action": "created",
+      "name": "Bannerughatta Circle",
+      "lat": 12.813755,
+      "lon": 77.581055,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 44.6,
+      "gtfs_stop_ids": [
+        "FukvyRUl",
+        "K0ZFGKLe"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_bannerughatta_national_park_2c923e",
+      "action": "created",
+      "name": "Bannerughatta National Park",
+      "lat": 12.800855,
+      "lon": 77.577675,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 44.7,
+      "gtfs_stop_ids": [
+        "4MhPZaH4",
+        "AmJnjGOV"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_basavanapura_gate_23c75e",
+      "action": "created",
+      "name": "Basavanapura Gate",
+      "lat": 12.84634,
+      "lon": 77.5882,
+      "classification": "duplicate_pole",
+      "max_spread_m": 4.3,
+      "gtfs_stop_ids": [
+        "LUBcJJyt",
+        "VyljAQTQ"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_bellanduru_city_light_appartment_8993dc",
+      "action": "created",
+      "name": "Bellanduru City Light Appartment (East)",
+      "lat": 12.92493,
+      "lon": 77.67394,
+      "classification": "singleton",
+      "max_spread_m": 0.0,
+      "gtfs_stop_ids": [
+        "SjGqOTi0"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_bellanduru_city_light_appartment_1e80da",
+      "action": "created",
+      "name": "Bellanduru City Light Appartment (West)",
+      "lat": 12.92412,
+      "lon": 77.67278,
+      "classification": "singleton",
+      "max_spread_m": 0.0,
+      "gtfs_stop_ids": [
+        "l1DdrVQT"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_bellanduru_petrol_bunk_cc6b76",
+      "action": "created",
+      "name": "Bellanduru Petrol Bunk",
+      "lat": 12.923155,
+      "lon": 77.67035,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 35.6,
+      "gtfs_stop_ids": [
+        "LJCArVSg",
+        "OhD3aJlv"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_bengaluru_dairy_circle_7285ea",
+      "action": "created",
+      "name": "Bengaluru Dairy Circle (South)",
+      "lat": 12.935315,
+      "lon": 77.60136,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 17.1,
+      "gtfs_stop_ids": [
+        "EXK2dhW5",
+        "ST2NhRoM"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_bengaluru_dairy_circle_4cab67",
+      "action": "created",
+      "name": "Bengaluru Dairy Circle (North)",
+      "lat": 12.93909,
+      "lon": 77.6021,
+      "classification": "singleton",
+      "max_spread_m": 0.0,
+      "gtfs_stop_ids": [
+        "m8gfCdVM"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_bilekahalli_f8fcf8",
+      "action": "created",
+      "name": "Bilekahalli",
+      "lat": 12.90065,
+      "lon": 77.60101,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 39.2,
+      "gtfs_stop_ids": [
+        "AF4DrXFa",
+        "SvxtI9MY"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_brigade_road_73c5b5",
+      "action": "created",
+      "name": "Brigade Road",
+      "lat": 12.97145,
+      "lon": 77.60675,
+      "classification": "singleton",
+      "max_spread_m": 0.0,
+      "gtfs_stop_ids": [
+        "tStdLxCs"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_chandrappanagara_e7505c",
+      "action": "created",
+      "name": "Chandrappanagara",
+      "lat": 12.94125,
+      "lon": 77.60251,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 14.1,
+      "gtfs_stop_ids": [
+        "sljvRLG9",
+        "tUgc1G9Z"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_channasandra_colony_3cd8ce",
+      "action": "created",
+      "name": "Channasandra Colony",
+      "lat": 12.90333,
+      "lon": 77.51634,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 13.7,
+      "gtfs_stop_ids": [
+        "B73ZotEf",
+        "K1cx5ze0"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_channasandra_uttarahalli_road_704b47",
+      "action": "created",
+      "name": "Channasandra Uttarahalli Road",
+      "lat": 12.902835,
+      "lon": 77.521265,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 12.0,
+      "gtfs_stop_ids": [
+        "FsdTOqEA",
+        "Nogg3dfH"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_chikkallasandra_aralimara_6b0078",
+      "action": "created",
+      "name": "Chikkallasandra Aralimara",
+      "lat": 12.911625,
+      "lon": 77.55232,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 17.9,
+      "gtfs_stop_ids": [
+        "lXH2sQJg",
+        "mU7Ns0bg"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_chikkallasandra_bank_colony_c3b326",
+      "action": "created",
+      "name": "Chikkallasandra Bank Colony",
+      "lat": 12.9091,
+      "lon": 77.549185,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 20.5,
+      "gtfs_stop_ids": [
+        "XfsSCzQG",
+        "yzRF4wnd"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_corporation_ca6dc7",
+      "action": "created",
+      "name": "Corporation (North)",
+      "lat": 12.96839,
+      "lon": 77.58675,
+      "classification": "singleton",
+      "max_spread_m": 0.0,
+      "gtfs_stop_ids": [
+        "SczZHAp8"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_corporation_5cf71c",
+      "action": "created",
+      "name": "Corporation (South)",
+      "lat": 12.9648,
+      "lon": 77.58778,
+      "classification": "singleton",
+      "max_spread_m": 0.0,
+      "gtfs_stop_ids": [
+        "Tbsoljx0"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_deepanjalinagara_d4760b",
+      "action": "created",
+      "name": "Deepanjalinagara (North)",
+      "lat": 12.95375,
+      "lon": 77.53624,
+      "classification": "singleton",
+      "max_spread_m": 0.0,
+      "gtfs_stop_ids": [
+        "GWCRMCQl"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_deepanjalinagara_6a5c46",
+      "action": "created",
+      "name": "Deepanjalinagara (South)",
+      "lat": 12.9514,
+      "lon": 77.53724,
+      "classification": "singleton",
+      "max_spread_m": 0.0,
+      "gtfs_stop_ids": [
+        "U34cCYpR"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_depot_25_hsr_layout_2b59aa",
+      "action": "created",
+      "name": "Depot-25 HSR Layout",
+      "lat": 12.919445,
+      "lon": 77.64274,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 45.3,
+      "gtfs_stop_ids": [
+        "I7EO2SOo",
+        "ZByBU0RC"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_devarabisanahalli_ring_road_772ccc",
+      "action": "created",
+      "name": "Devarabisanahalli Ring Road",
+      "lat": 12.931815,
+      "lon": 77.687075,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 93.6,
+      "gtfs_stop_ids": [
+        "FCOfkeKD",
+        "KWTcezL4"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_devegowda_petrol_bunk_df294b",
+      "action": "created",
+      "name": "Devegowda Petrol Bunk (West)",
+      "lat": 12.92194,
+      "lon": 77.55914,
+      "classification": "singleton",
+      "max_spread_m": 0.0,
+      "gtfs_stop_ids": [
+        "BduU6uig"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_devegowda_petrol_bunk_461787",
+      "action": "created",
+      "name": "Devegowda Petrol Bunk (East)",
+      "lat": 12.92189,
+      "lon": 77.56058,
+      "classification": "singleton",
+      "max_spread_m": 0.0,
+      "gtfs_stop_ids": [
+        "whSSKjBd"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_dodda_nekkundi_bridge_3dc362",
+      "action": "created",
+      "name": "Dodda Nekkundi Bridge (South)",
+      "lat": 12.97496,
+      "lon": 77.6976,
+      "classification": "singleton",
+      "max_spread_m": 0.0,
+      "gtfs_stop_ids": [
+        "9dPHDY4D"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_dodda_nekkundi_bridge_3e2dac",
+      "action": "created",
+      "name": "Dodda Nekkundi Bridge (North)",
+      "lat": 12.97565,
+      "lon": 77.697,
+      "classification": "singleton",
+      "max_spread_m": 0.0,
+      "gtfs_stop_ids": [
+        "VtMR1rHw"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_emc2_909463",
+      "action": "created",
+      "name": "EMC2",
+      "lat": 12.982475,
+      "lon": 77.692945,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 23.6,
+      "gtfs_stop_ids": [
+        "Ho4n9akn",
+        "MngXV3dr"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_elgin_floor_mill_48a9a1",
+      "action": "created",
+      "name": "Elgin Floor Mill",
+      "lat": 12.958435,
+      "lon": 77.60611,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 65.6,
+      "gtfs_stop_ids": [
+        "VU8YqAzO",
+        "VV2yDTwD"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_gollahalli_jn_kodipalya_gate_kengeri_bebfa9",
+      "action": "created",
+      "name": "Gollahalli Jn/Kodipalya Gate (Kengeri)",
+      "lat": 12.90764,
+      "lon": 77.488905,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 15.3,
+      "gtfs_stop_ids": [
+        "WxoWIWYS",
+        "xK9cHKIc"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_gottigere_7685bd",
+      "action": "created",
+      "name": "Gottigere",
+      "lat": 12.856355,
+      "lon": 77.58887,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 37.3,
+      "gtfs_stop_ids": [
+        "1RtDmoCl",
+        "G6nFWAN4"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_hbr_layout_b69461",
+      "action": "created",
+      "name": "HBR Layout",
+      "lat": 13.035085,
+      "lon": 77.62853,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 20.8,
+      "gtfs_stop_ids": [
+        "NFhDOOXE",
+        "TxigKzYE"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_hsbc_d0b766",
+      "action": "created",
+      "name": "HSBC",
+      "lat": 12.892315,
+      "lon": 77.59879,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 65.9,
+      "gtfs_stop_ids": [
+        "8uh2ljNi",
+        "W1nMQ8mH"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_hennuru_junction_8dfa21",
+      "action": "created",
+      "name": "Hennuru Junction",
+      "lat": 13.02956,
+      "lon": 77.631295,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 20.3,
+      "gtfs_stop_ids": [
+        "8WR57Bze",
+        "HmS3eroP"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_himagiri_a48f8d",
+      "action": "created",
+      "name": "Himagiri",
+      "lat": 12.862325,
+      "lon": 77.590575,
+      "classification": "duplicate_pole",
+      "max_spread_m": 4.7,
+      "gtfs_stop_ids": [
+        "H49T2zSB",
+        "IQrmLXlm"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_horamavu_signal_2d054f",
+      "action": "created",
+      "name": "Horamavu Signal",
+      "lat": 13.019635,
+      "lon": 77.65411,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 56.6,
+      "gtfs_stop_ids": [
+        "ZVio2lYA",
+        "uSWHDYsj"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_hosakerehalli_junction_a9b548",
+      "action": "created",
+      "name": "Hosakerehalli Junction",
+      "lat": 12.930435,
+      "lon": 77.543515,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 20.6,
+      "gtfs_stop_ids": [
+        "Euqz7HrO",
+        "XMTjpEFT"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_hosakerehalli_petrol_bunk_79ea6f",
+      "action": "created",
+      "name": "Hosakerehalli Petrol Bunk (East)",
+      "lat": 12.933,
+      "lon": 77.54018,
+      "classification": "singleton",
+      "max_spread_m": 0.0,
+      "gtfs_stop_ids": [
+        "Sr9YFNEQ"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_hosakerehalli_petrol_bunk_a699e8",
+      "action": "created",
+      "name": "Hosakerehalli Petrol Bunk (West)",
+      "lat": 12.9337,
+      "lon": 77.53936,
+      "classification": "singleton",
+      "max_spread_m": 0.0,
+      "gtfs_stop_ids": [
+        "gC9PTPP4"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_hulimavu_gate_1a05c9",
+      "action": "created",
+      "name": "Hulimavu Gate",
+      "lat": 12.881935,
+      "lon": 77.59606,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 69.5,
+      "gtfs_stop_ids": [
+        "7SeEuArv",
+        "YMyvZ09J"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_ibbalur_0edf39",
+      "action": "created",
+      "name": "Ibbalur",
+      "lat": 12.921445,
+      "lon": 77.661965,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 56.2,
+      "gtfs_stop_ids": [
+        "80CnNoOY",
+        "9djJvxJ6"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_indo_americal_hybrid_farm_baf1f3",
+      "action": "created",
+      "name": "Indo Americal Hybrid farm",
+      "lat": 12.90404,
+      "lon": 77.512405,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 10.7,
+      "gtfs_stop_ids": [
+        "KQ8BQAaH",
+        "fCXEtmXr"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_jp_nagara_3rd_phase_gd_mara_576afb",
+      "action": "created",
+      "name": "JP Nagara 3rd Phase (GD Mara)",
+      "lat": 12.90787,
+      "lon": 77.6004,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 50.1,
+      "gtfs_stop_ids": [
+        "8ZMYDkcl",
+        "Pk1Gbgqq"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_jss_college_a9e720",
+      "action": "created",
+      "name": "JSS College",
+      "lat": 12.903895,
+      "lon": 77.508215,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 11.2,
+      "gtfs_stop_ids": [
+        "9ak7jqIB",
+        "rak53hd6"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_jalabhavan_metro_station_759545",
+      "action": "created",
+      "name": "Jalabhavan Metro Station",
+      "lat": 12.92316,
+      "lon": 77.60036,
+      "classification": "singleton",
+      "max_spread_m": 0.0,
+      "gtfs_stop_ids": [
+        "pwtcbdYu"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_janatha_bazar_banashankari_caf270",
+      "action": "created",
+      "name": "Janatha Bazar Banashankari",
+      "lat": 12.92838,
+      "lon": 77.545855,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 18.6,
+      "gtfs_stop_ids": [
+        "ZGEh4Dql",
+        "lB7Catlx"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_johnson_market_97d37d",
+      "action": "created",
+      "name": "Johnson Market",
+      "lat": 12.963435,
+      "lon": 77.606765,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 19.3,
+      "gtfs_stop_ids": [
+        "TJou5T92",
+        "h8tUt7Ld"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_kh_road_c1521b",
+      "action": "created",
+      "name": "KH Road",
+      "lat": 12.95787,
+      "lon": 77.592925,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 63.8,
+      "gtfs_stop_ids": [
+        "s8HwxkEd",
+        "sASxl1sm"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_kr_circle_be114b",
+      "action": "created",
+      "name": "KR Circle",
+      "lat": 12.97386,
+      "lon": 77.58661,
+      "classification": "singleton",
+      "max_spread_m": 0.0,
+      "gtfs_stop_ids": [
+        "UKpOoHxt"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_kadirenahalli_cross_a8b7c7",
+      "action": "created",
+      "name": "Kadirenahalli Cross",
+      "lat": 12.913775,
+      "lon": 77.56692,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 81.6,
+      "gtfs_stop_ids": [
+        "OULxxAsq",
+        "vbNEAqUj"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_kadirenahalli_park_430883",
+      "action": "created",
+      "name": "Kadirenahalli Park",
+      "lat": 12.91765,
+      "lon": 77.5645,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 9.3,
+      "gtfs_stop_ids": [
+        "5z6DYeI6",
+        "JMaUDRKs"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_kadirenahalli_village_c90202",
+      "action": "created",
+      "name": "Kadirenahalli Village",
+      "lat": 12.91572,
+      "lon": 77.561435,
+      "classification": "duplicate_pole",
+      "max_spread_m": 7.0,
+      "gtfs_stop_ids": [
+        "DS0a76Tw",
+        "ZUzpBoxe"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_kadubisanahalli_57bb29",
+      "action": "created",
+      "name": "Kadubisanahalli",
+      "lat": 12.94259,
+      "lon": 77.69717,
+      "classification": "singleton",
+      "max_spread_m": 0.0,
+      "gtfs_stop_ids": [
+        "Dq0KLkq8"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_kalamandira_marathahalli_bridge_bcf797",
+      "action": "created",
+      "name": "Kalamandira Marathahalli Bridge",
+      "lat": 12.960155,
+      "lon": 77.70139,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 50.8,
+      "gtfs_stop_ids": [
+        "ITmpxYaD",
+        "z7LFGbiA"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_kalena_agrahara_9e27c7",
+      "action": "created",
+      "name": "Kalena Agrahara",
+      "lat": 12.866155,
+      "lon": 77.59188,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 8.9,
+      "gtfs_stop_ids": [
+        "2JjDQE2V",
+        "5EaafVee"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_kalkere_bannerughatta_road_8a9fc1",
+      "action": "created",
+      "name": "Kalkere Bannerughatta Road",
+      "lat": 12.832485,
+      "lon": 77.588945,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 39.0,
+      "gtfs_stop_ids": [
+        "bFgVlaCH",
+        "cf9nJy5j"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_kalyananagara_a3d912",
+      "action": "created",
+      "name": "Kalyananagara",
+      "lat": 13.02646,
+      "lon": 77.636705,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 63.2,
+      "gtfs_stop_ids": [
+        "264Q9qNH",
+        "DHcTTyUW"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_kamakya_theatre_c5736a",
+      "action": "created",
+      "name": "Kamakya Theatre (West)",
+      "lat": 12.92405,
+      "lon": 77.55264,
+      "classification": "singleton",
+      "max_spread_m": 0.0,
+      "gtfs_stop_ids": [
+        "VWkl4jT3"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_kamakya_theatre_e23c5a",
+      "action": "created",
+      "name": "Kamakya Theatre (East)",
+      "lat": 12.92382,
+      "lon": 77.55393,
+      "classification": "singleton",
+      "max_spread_m": 0.0,
+      "gtfs_stop_ids": [
+        "uNSCvu2T"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_karthik_nagara_6a3590",
+      "action": "created",
+      "name": "Karthik Nagara",
+      "lat": 12.96823,
+      "lon": 77.701615,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 19.0,
+      "gtfs_stop_ids": [
+        "GCHa9xd7",
+        "pKXEnWB0"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_kasthurinagara_675d1b",
+      "action": "created",
+      "name": "Kasthurinagara",
+      "lat": 13.00402,
+      "lon": 77.663215,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 14.8,
+      "gtfs_stop_ids": [
+        "b76VpF5M",
+        "dxHkaitC"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_kathriguppe_b62ea2",
+      "action": "created",
+      "name": "Kathriguppe",
+      "lat": 12.92539,
+      "lon": 77.549985,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 22.4,
+      "gtfs_stop_ids": [
+        "McFKl6aW",
+        "NjHBgF81"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_kempapura_hebbala_orr_734326",
+      "action": "created",
+      "name": "Kempapura Hebbala (ORR)",
+      "lat": 13.043695,
+      "lon": 77.600855,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 79.8,
+      "gtfs_stop_ids": [
+        "GqD88uBb",
+        "QVJ7frTg"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_kengeri_bus_stand_44cb06",
+      "action": "created",
+      "name": "Kengeri Bus Stand",
+      "lat": 12.913925,
+      "lon": 77.486775,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 76.6,
+      "gtfs_stop_ids": [
+        "b9aUrVBW",
+        "vhkVNxGb"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_koli_farm_gate_bannerughatta_road_9269c8",
+      "action": "created",
+      "name": "Koli Farm Gate Bannerughatta Road",
+      "lat": 12.841455,
+      "lon": 77.58852,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 15.2,
+      "gtfs_stop_ids": [
+        "0TVSqHEa",
+        "2CcH2heE"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_lakkasandra_bd7cc1",
+      "action": "created",
+      "name": "Lakkasandra",
+      "lat": 12.943505,
+      "lon": 77.59724,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 76.1,
+      "gtfs_stop_ids": [
+        "MxqHPLRT",
+        "RvDZlJi7"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_loyola_school_bannerughatta_road_e60cf3",
+      "action": "created",
+      "name": "Loyola School Bannerughatta Road",
+      "lat": 12.870905,
+      "lon": 77.593485,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 43.6,
+      "gtfs_stop_ids": [
+        "CKjliRzI",
+        "dcYjogIN"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_mico_factory_junction_282eae",
+      "action": "created",
+      "name": "MICO Factory Junction",
+      "lat": 12.944395,
+      "lon": 77.60283,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 35.2,
+      "gtfs_stop_ids": [
+        "1PQwPTvy",
+        "9HRDnjuX"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_mico_layout_checkpost_gopalan_mall_245f0c",
+      "action": "created",
+      "name": "MICO Layout Checkpost Gopalan Mall",
+      "lat": 12.913835,
+      "lon": 77.599905,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 69.4,
+      "gtfs_stop_ids": [
+        "mPMLUMbn",
+        "pboClhzL"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_maharani_college_2c3db8",
+      "action": "created",
+      "name": "Maharani College",
+      "lat": 12.97703,
+      "lon": 77.5858,
+      "classification": "singleton",
+      "max_spread_m": 0.0,
+      "gtfs_stop_ids": [
+        "BSySKM8k"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_mantri_alpyne_apartment_32075e",
+      "action": "created",
+      "name": "Mantri Alpyne Apartment",
+      "lat": 12.904645,
+      "lon": 77.527495,
+      "classification": "duplicate_pole",
+      "max_spread_m": 7.9,
+      "gtfs_stop_ids": [
+        "BHLH6jp8",
+        "wSXdzHfs"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_marathahalli_multiplex_7752c5",
+      "action": "created",
+      "name": "Marathahalli Multiplex",
+      "lat": 12.951905,
+      "lon": 77.69979,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 95.3,
+      "gtfs_stop_ids": [
+        "BZNG51Vk",
+        "lQ5fPX5B"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_maruthi_mandira_ac84ed",
+      "action": "created",
+      "name": "Maruthi Mandira",
+      "lat": 12.96764,
+      "lon": 77.53623,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 22.7,
+      "gtfs_stop_ids": [
+        "3uGAsKJX",
+        "9FxYcagx"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_meenakshi_temple_ff679b",
+      "action": "created",
+      "name": "Meenakshi Temple",
+      "lat": 12.87465,
+      "lon": 77.594795,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 23.2,
+      "gtfs_stop_ids": [
+        "Bf5c6xyE",
+        "Ry3dJwr5"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_mysore_bank_ec66b2",
+      "action": "created",
+      "name": "Mysore Bank",
+      "lat": 12.97253,
+      "lon": 77.58199,
+      "classification": "singleton",
+      "max_spread_m": 0.0,
+      "gtfs_stop_ids": [
+        "dNdptEHm"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_mysore_road_metro_station_673946",
+      "action": "created",
+      "name": "Mysore Road Metro Station",
+      "lat": 12.946345,
+      "lon": 77.53009,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 80.3,
+      "gtfs_stop_ids": [
+        "igkRWimD",
+        "o57JxpVG"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_nagawara_junction_8cb4b0",
+      "action": "created",
+      "name": "Nagawara Junction",
+      "lat": 13.04033,
+      "lon": 77.62431,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 57.6,
+      "gtfs_stop_ids": [
+        "ccVKmd2D",
+        "xqlB7YdH"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_nayandahalli_junction_bf66a1",
+      "action": "created",
+      "name": "Nayandahalli Junction (West)",
+      "lat": 12.94509,
+      "lon": 77.52857,
+      "classification": "singleton",
+      "max_spread_m": 0.0,
+      "gtfs_stop_ids": [
+        "0zRa7Jl5"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_nayandahalli_junction_e5acab",
+      "action": "created",
+      "name": "Nayandahalli Junction (East)",
+      "lat": 12.94381,
+      "lon": 77.53029,
+      "classification": "singleton",
+      "max_spread_m": 0.0,
+      "gtfs_stop_ids": [
+        "Uu8WwAos"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_new_horizon_college_de331c",
+      "action": "created",
+      "name": "New Horizon College",
+      "lat": 12.935345,
+      "lon": 77.690885,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 77.7,
+      "gtfs_stop_ids": [
+        "33dbLpwd",
+        "4YizRqj5"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_nimhans_hospital_a6a8ff",
+      "action": "created",
+      "name": "Nimhans Hospital (North)",
+      "lat": 12.93989,
+      "lon": 77.59775,
+      "classification": "singleton",
+      "max_spread_m": 0.0,
+      "gtfs_stop_ids": [
+        "P5JGAFr7"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_nimhans_hospital_618436",
+      "action": "created",
+      "name": "Nimhans Hospital (South)",
+      "lat": 12.93871,
+      "lon": 77.59824,
+      "classification": "singleton",
+      "max_spread_m": 0.0,
+      "gtfs_stop_ids": [
+        "p22lKXtJ"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_nyano_hospital_dd8784",
+      "action": "created",
+      "name": "Nyano Hospital",
+      "lat": 12.90699,
+      "lon": 77.546205,
+      "classification": "duplicate_pole",
+      "max_spread_m": 3.9,
+      "gtfs_stop_ids": [
+        "MECeQL6s",
+        "haFL3dDo"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_omkar_hills_f62a79",
+      "action": "created",
+      "name": "Omkar Hills",
+      "lat": 12.90475,
+      "lon": 77.50459,
+      "classification": "duplicate_pole",
+      "max_spread_m": 6.2,
+      "gtfs_stop_ids": [
+        "1kQfUOsG",
+        "CarX9XJ9"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_pes_college_7e622a",
+      "action": "created",
+      "name": "PES College",
+      "lat": 12.935055,
+      "lon": 77.536905,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 51.2,
+      "gtfs_stop_ids": [
+        "EBR7ChXF",
+        "iYS3VaFQ"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_patalamma_temple_kengeri_e3deb6",
+      "action": "created",
+      "name": "Patalamma Temple Kengeri",
+      "lat": 12.9048,
+      "lon": 77.530125,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 13.4,
+      "gtfs_stop_ids": [
+        "EIzrOgSw",
+        "tTcBgvHF"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_poornaprajna_layout_0d9ccc",
+      "action": "created",
+      "name": "Poornaprajna Layout",
+      "lat": 12.908845,
+      "lon": 77.535785,
+      "classification": "duplicate_pole",
+      "max_spread_m": 7.9,
+      "gtfs_stop_ids": [
+        "CjH1e77Q",
+        "aV9JgE9z"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_prabasnagara_9b1d4d",
+      "action": "created",
+      "name": "Prabasnagara",
+      "lat": 12.811645,
+      "lon": 77.578495,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 17.0,
+      "gtfs_stop_ids": [
+        "I8IkIzLn",
+        "lJZlHj02"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_prarthana_school_4df750",
+      "action": "created",
+      "name": "Prarthana School",
+      "lat": 12.91157,
+      "lon": 77.5582,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 22.1,
+      "gtfs_stop_ids": [
+        "UurtyGE0",
+        "i2dUaBW1"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_ryan_international_school_38f347",
+      "action": "created",
+      "name": "Ryan International School",
+      "lat": 12.819545,
+      "lon": 77.58476,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 11.3,
+      "gtfs_stop_ids": [
+        "6WlK3wKb",
+        "VCdRJ1wq"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_si_apartment_hsr_layout_87febb",
+      "action": "created",
+      "name": "SI Apartment HSR Layout",
+      "lat": 12.916725,
+      "lon": 77.62941,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 10.2,
+      "gtfs_stop_ids": [
+        "c4JvQ68b",
+        "paWyHNm1"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_sampangiram_nagara_32133d",
+      "action": "created",
+      "name": "Sampangiram Nagara",
+      "lat": 12.82514,
+      "lon": 77.58607,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 52.0,
+      "gtfs_stop_ids": [
+        "U8b0C1ul",
+        "qoJZf6Ow"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_sampigehalli_bannerughatta_40e620",
+      "action": "created",
+      "name": "Sampigehalli Bannerughatta",
+      "lat": 12.805275,
+      "lon": 77.57883,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 20.8,
+      "gtfs_stop_ids": [
+        "s9Hfpruk",
+        "smAqfZFc"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_savandarbar_ashrama_ec43d1",
+      "action": "created",
+      "name": "Savandarbar Ashrama",
+      "lat": 12.90936,
+      "lon": 77.492465,
+      "classification": "duplicate_pole",
+      "max_spread_m": 7.0,
+      "gtfs_stop_ids": [
+        "FRl1H7WP",
+        "Y8CdimM0"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_shanthinagara_bus_stand_155920",
+      "action": "created",
+      "name": "Shanthinagara Bus Stand",
+      "lat": 12.95466,
+      "lon": 77.592465,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 45.3,
+      "gtfs_stop_ids": [
+        "0QmpOGJL",
+        "RhK1C8ev"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_shoolay_circle_fca64d",
+      "action": "created",
+      "name": "Shoolay Circle",
+      "lat": 12.96621,
+      "lon": 77.606745,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 83.9,
+      "gtfs_stop_ids": [
+        "UF2rktkD",
+        "Ue8T8I5X"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_st_marthas_hospital_e2f203",
+      "action": "created",
+      "name": "St Marthas Hospital",
+      "lat": 12.96945,
+      "lon": 77.58716,
+      "classification": "singleton",
+      "max_spread_m": 0.0,
+      "gtfs_stop_ids": [
+        "SNzwLcpQ"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_subbaiah_circle_757095",
+      "action": "created",
+      "name": "Subbaiah Circle",
+      "lat": 12.96262,
+      "lon": 77.59111,
+      "classification": "singleton",
+      "max_spread_m": 0.0,
+      "gtfs_stop_ids": [
+        "zw63hbhu"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_sunakal_palya_219220",
+      "action": "created",
+      "name": "Sunakal Palya",
+      "lat": 12.90746,
+      "lon": 77.490885,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 16.7,
+      "gtfs_stop_ids": [
+        "ekYSaVel",
+        "jP3Z5EuT"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_t_john_college_943381",
+      "action": "created",
+      "name": "T John College",
+      "lat": 12.8496,
+      "lon": 77.58832,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 53.5,
+      "gtfs_stop_ids": [
+        "67Etq9c4",
+        "HVhvdfBF"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_tavarekere_metro_station_bannerughat_a1dac8",
+      "action": "created",
+      "name": "Tavarekere Metro Station(Bannerughatta Road)",
+      "lat": 12.930195,
+      "lon": 77.600595,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 16.3,
+      "gtfs_stop_ids": [
+        "CPIv759B",
+        "Tq9wFs7E"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_uttarahalli_c05b36",
+      "action": "created",
+      "name": "Uttarahalli (East)",
+      "lat": 12.90621,
+      "lon": 77.54337,
+      "classification": "singleton",
+      "max_spread_m": 0.0,
+      "gtfs_stop_ids": [
+        "MO1yEJrY"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_uttarahalli_8cec82",
+      "action": "created",
+      "name": "Uttarahalli (West)",
+      "lat": 12.90575,
+      "lon": 77.54257,
+      "classification": "singleton",
+      "max_spread_m": 0.0,
+      "gtfs_stop_ids": [
+        "PCpPV81J"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_uttarahalli_water_tank_31a7d5",
+      "action": "created",
+      "name": "Uttarahalli Water Tank",
+      "lat": 12.908415,
+      "lon": 77.534605,
+      "classification": "duplicate_pole",
+      "max_spread_m": 5.5,
+      "gtfs_stop_ids": [
+        "QrCiKtR1",
+        "cqVHCXUd"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_veerabhadra_nagara_dd656a",
+      "action": "created",
+      "name": "Veerabhadra Nagara",
+      "lat": 12.938175,
+      "lon": 77.533555,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 35.8,
+      "gtfs_stop_ids": [
+        "Mwgvg3Hn",
+        "tBg4i9kg"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_veeranapalya_198368",
+      "action": "created",
+      "name": "Veeranapalya",
+      "lat": 13.04224,
+      "lon": 77.61367,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 36.0,
+      "gtfs_stop_ids": [
+        "6W5VaRFO",
+        "CHZyZ0Nw"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_vijaya_bank_bannerughatta_749658",
+      "action": "created",
+      "name": "Vijaya Bank Bannerughatta",
+      "lat": 12.81554,
+      "lon": 77.58308,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 22.5,
+      "gtfs_stop_ids": [
+        "dBC2N2ET",
+        "mDV5UD7A"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_vijaya_bank_colony_ring_road_1c15c2",
+      "action": "created",
+      "name": "Vijaya Bank Colony Ring Road",
+      "lat": 13.017105,
+      "lon": 77.660065,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 46.6,
+      "gtfs_stop_ids": [
+        "Pp4EG3uV",
+        "d9QNiCby"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_vijayanagara_2939e5",
+      "action": "created",
+      "name": "Vijayanagara",
+      "lat": 12.971945,
+      "lon": 77.53776,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 22.4,
+      "gtfs_stop_ids": [
+        "5fmFigsC",
+        "tLOI7A7S"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_vijayanagara_bus_station_127341",
+      "action": "created",
+      "name": "Vijayanagara Bus Station",
+      "lat": 12.96579,
+      "lon": 77.535235,
+      "classification": "opposite_side_pair",
+      "max_spread_m": 82.7,
+      "gtfs_stop_ids": [
+        "7UxKfO00",
+        "SC2uWTm3"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_wilson_garden_10th_cross_f58ea9",
+      "action": "created",
+      "name": "Wilson Garden 10th Cross",
+      "lat": 12.94645,
+      "lon": 77.59596,
+      "classification": "singleton",
+      "max_spread_m": 0.0,
+      "gtfs_stop_ids": [
+        "z3o8kVDF"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_wilson_garden_12th_cross_b38cb0",
+      "action": "created",
+      "name": "Wilson Garden 12th Cross",
+      "lat": 12.94725,
+      "lon": 77.59794,
+      "classification": "singleton",
+      "max_spread_m": 0.0,
+      "gtfs_stop_ids": [
+        "8Vt1WJop"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_wilson_garden_police_station_7b6412",
+      "action": "created",
+      "name": "Wilson Garden Police Station (North)",
+      "lat": 12.95141,
+      "lon": 77.5951,
+      "classification": "singleton",
+      "max_spread_m": 0.0,
+      "gtfs_stop_ids": [
+        "UnrFhS3I"
+      ]
+    },
+    {
+      "canonical_stop_id": "bus_gtfs_wilson_garden_police_station_d92840",
+      "action": "created",
+      "name": "Wilson Garden Police Station (South)",
+      "lat": 12.95064,
+      "lon": 77.59558,
+      "classification": "singleton",
+      "max_spread_m": 0.0,
+      "gtfs_stop_ids": [
+        "rVLrunVV"
+      ]
+    }
+  ]
+}

@@ -136,3 +136,136 @@ def test_transit_geometry_catalog_matches_canonical_network():
     assert "metro_ragigudda/metro_rv_road" not in catalog["metro_yellow_northbound"]["segments"]
     assert len(catalog["metro_pink_northbound"]["segments"]) == 5
     assert len(catalog["metro_pink_southbound"]["segments"]) == 5
+
+
+def test_gtfs_overlay_osm_precedence_fallback_and_attribution(tmp_path, monkeypatch):
+    import json
+    from app.routing.geometry import load_catalog
+
+    osm_path = tmp_path / "osm.json"
+    gtfs_path = tmp_path / "gtfs.json"
+    osm_seg = [[77.59, 12.97], [77.60, 12.97]]
+    gtfs_seg_dup = [[77.58, 12.96], [77.61, 12.98]]
+    gtfs_seg_only = [[77.57, 12.91], [77.58, 12.92]]
+
+    osm_path.write_text(json.dumps({
+        "shared_route": {
+            "source": "https://www.openstreetmap.org/relation/12345",
+            "segments": {"a/b": osm_seg},
+        }
+    }), encoding="utf-8")
+    gtfs_path.write_text(json.dumps({
+        "shared_route": {
+            "source": "Vonter/bmtc-gtfs",
+            "feed_version": "20261228",
+            "license": "ODbL-1.0",
+            "segments": {"a/b": gtfs_seg_dup},
+        },
+        "gtfs_only_route": {
+            "source": "Vonter/bmtc-gtfs",
+            "feed_version": "20261228",
+            "license": "ODbL-1.0",
+            "segments": {"x/y": gtfs_seg_only},
+        },
+        "missing_provenance_route": {
+            "source": "Vonter/bmtc-gtfs",
+            "segments": {"p/q": gtfs_seg_only},
+        },
+        "bad_segments_route": {
+            "source": "Vonter/bmtc-gtfs",
+            "feed_version": "20261228",
+            "license": "ODbL-1.0",
+            "segments": "not-a-dict",
+        },
+    }), encoding="utf-8")
+
+    monkeypatch.setenv("TRANSIT_GEOMETRY_PATH", str(osm_path))
+    monkeypatch.setenv("ENABLE_GTFS_GEOMETRY", "true")
+    monkeypatch.setenv("GTFS_GEOMETRY_PATHS", str(gtfs_path))
+
+    catalog = load_catalog()
+    assert set(catalog.keys()) == {"shared_route", "gtfs_only_route"}
+    # OSM takes precedence when both sources have the same route
+    assert catalog["shared_route"]["source"] == "https://www.openstreetmap.org/relation/12345"
+    assert catalog["shared_route"]["segments"]["a/b"] == osm_seg
+    # GTFS serves fallback with exact normalized attribution
+    assert catalog["gtfs_only_route"]["source"] == "Vonter/bmtc-gtfs (feed 20261228, ODbL-1.0)"
+    assert catalog["gtfs_only_route"]["segments"]["x/y"] == gtfs_seg_only
+
+
+def test_gtfs_overlay_missing_and_malformed_files_are_safe(tmp_path, monkeypatch):
+    import json
+    from app.routing.geometry import load_catalog
+
+    osm_path = tmp_path / "osm.json"
+    bad_json = tmp_path / "broken.json"
+    list_json = tmp_path / "array.json"
+    missing_json = tmp_path / "does_not_exist.json"
+
+    osm_path.write_text(json.dumps({
+        "osm_route": {
+            "source": "https://www.openstreetmap.org/relation/999",
+            "segments": {"a/b": [[77.59, 12.97], [77.60, 12.97]]},
+        }
+    }), encoding="utf-8")
+    bad_json.write_text("{not valid json", encoding="utf-8")
+    list_json.write_text("[1, 2, 3]", encoding="utf-8")
+
+    monkeypatch.setenv("TRANSIT_GEOMETRY_PATH", str(osm_path))
+    monkeypatch.setenv("ENABLE_GTFS_GEOMETRY", "true")
+    monkeypatch.setenv("GTFS_GEOMETRY_PATHS", f"{missing_json},{bad_json},{list_json}")
+
+    catalog = load_catalog()
+    assert list(catalog.keys()) == ["osm_route"]
+
+    # Explicit disable switch returns OSM only
+    monkeypatch.setenv("ENABLE_GTFS_GEOMETRY", "false")
+    assert list(load_catalog().keys()) == ["osm_route"]
+
+
+def test_default_loaded_catalog_has_osm_gtfs_coverage_and_partial_500d_sb():
+    from app.routing.geometry import load_catalog
+    from app.schemas.journey import RouteLeg, TransportMode
+
+    catalog = load_catalog()
+    # OSM routes preserved with OSM relation source
+    assert catalog["metro_purple_eastbound"]["source"].startswith("https://www.openstreetmap.org/relation/")
+    assert catalog["bmtc_335e_eastbound"]["source"].startswith("https://www.openstreetmap.org/relation/")
+    # GTFS Batch 1 & Batch 2 routes served with exact ODbL-1.0 attribution
+    expected_gtfs_source = "Vonter/bmtc-gtfs (feed 20261228, ODbL-1.0)"
+    for rid in (
+        "bmtc_500d_northbound", "bmtc_500d_southbound", "bmtc_365_northbound", "bmtc_365_southbound",
+        "bmtc_g4_northbound", "bmtc_g4_southbound", "bmtc_mf12_northbound", "bmtc_mf12_southbound",
+        "bmtc_375d_westbound", "bmtc_375d_eastbound", "bmtc_401m_northbound", "bmtc_401m_southbound",
+        "bmtc_501c_northbound", "bmtc_501c_southbound", "bmtc_252f_westbound", "bmtc_252f_eastbound",
+        "bmtc_225c_southbound", "bmtc_225c_northbound",
+    ):
+        assert catalog[rid]["source"] == expected_gtfs_source
+
+    # Full 500-D southbound leg remains honestly marked as partial (1 missing Hebbal segment)
+    r500_sb = network.routes["bmtc_500d_southbound"]["stops"]
+    leg = RouteLeg(
+        leg_index=0,
+        mode=TransportMode.BUS,
+        route_id="bmtc_500d_southbound",
+        route_name="BMTC Route 500-D",
+        from_stop_id=r500_sb[0],
+        from_stop_name="Hebbal",
+        to_stop_id=r500_sb[-1],
+        to_stop_name="Central Silk Board",
+        from_lat=13.038897,
+        from_lon=77.589616,
+        to_lat=12.9172,
+        to_lon=77.6227,
+        duration_sec=4950,
+        departure_time_offset_sec=0,
+        arrival_time_offset_sec=4950,
+        distance_meters=33000.0,
+        stop_sequence=list(r500_sb),
+    )
+    transit_shape(leg, catalog)
+    assert leg.geometry_status == "partial"
+    assert not leg.polyline
+    assert len(leg.geometry_parts) == 1
+    assert leg.geometry_source == expected_gtfs_source
+    assert leg.geometry_note == "Only mapped portions of this service are shown."

@@ -70,16 +70,21 @@ export default function RouteTimeline({ journey }: { journey: Journey }) {
                   </details>
                 )}
 
-                {leg.geometry_source?.startsWith('https://www.openstreetmap.org/relation/') && (
-                  <a
-                    className="timeline-source-link"
-                    href={leg.geometry_source}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Route path via OpenStreetMap
-                  </a>
-                )}
+                {leg.geometry_source &&
+                  (leg.geometry_source.startsWith('https://www.openstreetmap.org/relation/') ? (
+                    <a
+                      className="timeline-source-link"
+                      href={leg.geometry_source}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Route path via OpenStreetMap
+                    </a>
+                  ) : (
+                    <span className="timeline-source-note">
+                      Route path via {leg.geometry_source}
+                    </span>
+                  ))}
 
                 {(unmapped || partial) && (
                   <p className="timeline-approx-note">

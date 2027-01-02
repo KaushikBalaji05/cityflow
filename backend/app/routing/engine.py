@@ -321,7 +321,13 @@ class MultimodalRoutingEngine:
 
         journeys: List[Journey] = []
         for state in pareto_states:
-            journey = self._convert_state_to_journey(state, origin, destination, has_live_delays=has_live_delays)
+            journey = self._convert_state_to_journey(
+                state,
+                origin,
+                destination,
+                has_live_delays=has_live_delays,
+                delay_snapshot=delay_snapshot,
+            )
             if journey:
                 journeys.append(journey)
 
@@ -333,6 +339,7 @@ class MultimodalRoutingEngine:
         origin: Location,
         destination: Location,
         has_live_delays: Optional[bool] = None,
+        delay_snapshot: Optional[Dict[Tuple[str, str, Optional[str]], int]] = None,
     ) -> Optional[Journey]:
         if not state.path:
             return None
@@ -342,6 +349,7 @@ class MultimodalRoutingEngine:
         total_walk_dur = 0
         total_walk_dist = 0.0
         total_wait_sec = 0
+        journey_hit_delay = False
 
         # Group consecutive edges belonging to the same transit route to form unified legs
         grouped_legs: List[Dict[str, Any]] = []
@@ -357,6 +365,15 @@ class MultimodalRoutingEngine:
             to_lat = to_node["lat"] if to_node else destination.lat
             to_lon = to_node["lon"] if to_node else destination.lon
 
+            edge_delay = (
+                delay_snapshot.get((edge.from_node, edge.to_node, edge.route_id), 0)
+                if delay_snapshot
+                else 0
+            )
+            if edge_delay > 0:
+                journey_hit_delay = True
+            effective_edge_dur = edge.base_duration_sec + edge_delay
+
             # Check if this edge can be appended to previous leg (same transit route and fare tier)
             if (
                 grouped_legs and
@@ -371,7 +388,7 @@ class MultimodalRoutingEngine:
                 prev["to_name"] = to_name
                 prev["to_lat"] = to_lat
                 prev["to_lon"] = to_lon
-                prev["duration_sec"] += edge.base_duration_sec
+                prev["duration_sec"] += effective_edge_dur
                 prev["distance_meters"] += edge.distance_meters
                 prev["fare_inr"] += edge.base_fare_inr
                 prev["stop_sequence"].append(edge.to_node)
@@ -390,7 +407,7 @@ class MultimodalRoutingEngine:
                     "to_name": to_name,
                     "to_lat": to_lat,
                     "to_lon": to_lon,
-                    "duration_sec": edge.base_duration_sec,
+                    "duration_sec": effective_edge_dur,
                     "distance_meters": edge.distance_meters,
                     "fare_inr": edge.base_fare_inr,
                     "fare_tier": get_bmtc_fare_tier(edge),
@@ -475,7 +492,9 @@ class MultimodalRoutingEngine:
         summary_modes = [m.value.title() for m in modes_used if m != TransportMode.WALK]
         summary = " + ".join(summary_modes) if summary_modes else "Walking Route"
 
-        if has_live_delays is None:
+        if delay_snapshot is not None:
+            has_live_delays = journey_hit_delay
+        elif has_live_delays is None:
             has_live_delays = bool(self.network.dynamic_delays)
         assumptions = [
             f"Multi-objective Pareto-optimal route ({state.transfers} transfer(s)).",

@@ -511,3 +511,247 @@ def test_heuristic_cache_memoizes_per_node_per_search(monkeypatch):
     assert [(s.time_sec, s.fare_inr, s.transfers) for s in f1] == [
         (s.time_sec, s.fare_inr, s.transfers) for s in f2
     ]
+
+
+def _reference_add_to_frontier(new_state: SearchState, frontier: list, max_labels: int = 16) -> bool:
+    """Textbook pre-optimisation _add_to_frontier reference oracle."""
+    if max_labels <= 0:
+        frontier.clear()
+        return False
+
+    frontier[:] = [s for s in frontier if not new_state.dominates(s)]
+    frontier.append(new_state)
+    if len(frontier) <= max_labels:
+        return True
+
+    ckey = ParetoDijkstraRouter._canonical_key
+    candidates = sorted(frontier, key=ckey)
+    selected = []
+    selected_ids = set()
+
+    def try_select(state):
+        sid = id(state)
+        if sid not in selected_ids and len(selected) < max_labels:
+            selected.append(state)
+            selected_ids.add(sid)
+
+    for key_fn in (
+        lambda s: (s.time_sec, s.transfers, s.walk_dist_m, s.fare_inr, ckey(s)),
+        lambda s: (s.fare_inr, s.time_sec, s.transfers, s.walk_dist_m, ckey(s)),
+        lambda s: (s.transfers, s.time_sec, s.walk_dist_m, s.fare_inr, ckey(s)),
+        lambda s: (s.walk_dist_m, s.time_sec, s.transfers, s.fare_inr, ckey(s)),
+    ):
+        try_select(min(candidates, key=key_fn))
+
+    if len(selected) < max_labels:
+        mins = (
+            min(s.time_sec for s in candidates),
+            min(s.fare_inr for s in candidates),
+            min(s.transfers for s in candidates),
+            min(s.walk_dist_m for s in candidates),
+        )
+        maxs = (
+            max(s.time_sec for s in candidates),
+            max(s.fare_inr for s in candidates),
+            max(s.transfers for s in candidates),
+            max(s.walk_dist_m for s in candidates),
+        )
+        ranges = tuple(maxs[i] - mins[i] for i in range(4))
+
+        def norm(s):
+            vals = (s.time_sec, s.fare_inr, s.transfers, s.walk_dist_m)
+            return tuple((vals[i] - mins[i]) / ranges[i] if ranges[i] > 1e-9 else 0.0 for i in range(4))
+
+        norm_vecs = {id(s): norm(s) for s in candidates}
+        remaining = [s for s in candidates if id(s) not in selected_ids]
+
+        while remaining and len(selected) < max_labels:
+            best_idx = 0
+            best_dist = -1.0
+            best_key = None
+            for idx, cand in enumerate(remaining):
+                cv = norm_vecs[id(cand)]
+                min_sq_dist = min(
+                    sum((cv[d] - norm_vecs[id(sel)][d]) ** 2 for d in range(4))
+                    for sel in selected
+                )
+                ck = ckey(cand)
+                if min_sq_dist > best_dist + 1e-12 or (
+                    abs(min_sq_dist - best_dist) <= 1e-12 and (best_key is None or ck < best_key)
+                ):
+                    best_dist = min_sq_dist
+                    best_idx = idx
+                    best_key = ck
+            chosen = remaining.pop(best_idx)
+            selected.append(chosen)
+            selected_ids.add(id(chosen))
+
+    selected.sort(key=ckey)
+    frontier[:] = selected
+    return id(new_state) in selected_ids
+
+
+def test_optimized_add_to_frontier_matches_reference_implementation():
+    """
+    Verifies exact equivalence (return value, selected states, and deterministic order)
+    between the optimised incremental _add_to_frontier and the reference oracle across
+    randomized, zero-range, identical-objective, and near-tie frontiers.
+    """
+    import random
+
+    def mk(label, t, f, tr, w, metro_d=0.0, bus_d=0.0, bus_tier=None):
+        edge = GraphEdge(label, "O", "D", EdgeType.TRANSIT, "bus", 100.0, t, f, route_id=label)
+        return SearchState("D", t, f, tr, w, "bus", [(edge, 0)], metro_dist_m=metro_d, bus_dist_m=bus_d, bus_fare_tier=bus_tier)
+
+    # 1. Edge cases: zero-range identical objectives (distinct paths) + max_labels variants
+    tied_group = [mk(f"tie_{i}", 300, 25.0, 1, 150.0, bus_d=float(i * 10), bus_tier="bmtc_ordinary") for i in range(10)]
+    for cap in (0, 1, 3, 5, 10, 16):
+        f_opt, f_ref = list(tied_group[:-1]), list(tied_group[:-1])
+        r_opt = ParetoDijkstraRouter._add_to_frontier(tied_group[-1], f_opt, max_labels=cap)
+        r_ref = _reference_add_to_frontier(tied_group[-1], f_ref, max_labels=cap)
+        assert r_opt == r_ref
+        assert [s.path[0][0].edge_id for s in f_opt] == [s.path[0][0].edge_id for s in f_ref]
+
+    # 2. 200 randomized frontiers covering partial/full zero ranges and trade-offs
+    rng = random.Random(20270101)
+    for trial in range(200):
+        n = rng.randint(1, 35)
+        cap = rng.choice((0, 1, 3, 5, 8, 16, 32))
+        same_t = rng.random() < 0.2
+        same_f = rng.random() < 0.2
+        same_tr = rng.random() < 0.3
+        same_w = rng.random() < 0.2
+        items = [
+            mk(
+                f"t{trial}_s{i}",
+                200 if same_t else rng.randint(100, 1500),
+                20.0 if same_f else float(rng.randint(5, 150)),
+                1 if same_tr else rng.randint(0, 3),
+                100.0 if same_w else round(rng.uniform(0.0, 2000.0), 3),
+                bus_d=float(i * 50),
+                bus_tier="bmtc_ordinary",
+            )
+            for i in range(n)
+        ]
+        f_opt, f_ref = list(items[:-1]), list(items[:-1])
+        r_opt = ParetoDijkstraRouter._add_to_frontier(items[-1], f_opt, max_labels=cap)
+        r_ref = _reference_add_to_frontier(items[-1], f_ref, max_labels=cap)
+        assert r_opt == r_ref, f"Return mismatch on trial {trial} (n={n}, cap={cap})"
+        assert [s.path[0][0].edge_id for s in f_opt] == [s.path[0][0].edge_id for s in f_ref], (
+            f"Frontier mismatch on trial {trial} (n={n}, cap={cap})"
+        )
+
+        # Reverse insertion order must also match the reference oracle identically
+        rev = list(reversed(items))
+        f_rev = list(rev[:-1])
+        f_ref_rev = list(rev[:-1])
+        r_rev = ParetoDijkstraRouter._add_to_frontier(rev[-1], f_rev, max_labels=cap)
+        r_ref_rev = _reference_add_to_frontier(rev[-1], f_ref_rev, max_labels=cap)
+        assert r_rev == r_ref_rev
+        assert [s.path[0][0].edge_id for s in f_rev] == [s.path[0][0].edge_id for s in f_ref_rev]
+
+        # When both insertion orders retain the same non-dominated pool, output is order-invariant
+        pool_fwd = {s.path[0][0].edge_id for s in items[:-1] if not items[-1].dominates(s)} | {items[-1].path[0][0].edge_id}
+        pool_rev = {s.path[0][0].edge_id for s in rev[:-1] if not rev[-1].dominates(s)} | {rev[-1].path[0][0].edge_id}
+        if pool_fwd == pool_rev and len(pool_fwd) > cap:
+            assert [s.path[0][0].edge_id for s in f_rev] == [s.path[0][0].edge_id for s in f_ref]
+
+
+def test_lazy_canonical_key_exact_ordering_and_path_tiebreak():
+    from app.routing.pareto_router import _LazyCanonicalKey
+
+    def mk(edge_id, t, f, tr, w, wait=0):
+        edge = GraphEdge(edge_id, "O", "D", EdgeType.TRANSIT, "bus", 100.0, t, f, route_id=edge_id)
+        return SearchState("D", t, f, tr, w, "bus", [(edge, wait)])
+
+    s_a = mk("e_alpha", 100, 10.0, 0, 50.0)
+    s_b = mk("e_beta", 120, 10.0, 0, 50.0)
+    ka, kb = _LazyCanonicalKey(s_a), _LazyCanonicalKey(s_b)
+    assert ka < kb
+    assert ka._path_key is None and kb._path_key is None  # path never materialized when objectives differ
+
+    s_tie_1 = mk("e_a", 100, 10.0, 0, 50.0, wait=15)
+    s_tie_2 = mk("e_a", 100, 10.0, 0, 50.0, wait=30)
+    kt1, kt2 = _LazyCanonicalKey(s_tie_1), _LazyCanonicalKey(s_tie_2)
+    assert kt1 < kt2
+    assert kt1._path_key is not None and kt2._path_key is not None
+    assert (kt1 < kt2) == (ParetoDijkstraRouter._canonical_key(s_tie_1) < ParetoDijkstraRouter._canonical_key(s_tie_2))
+
+
+def test_search_stats_track_truncations_and_max_frontier_size():
+    g = MultimodalGraph()
+    for nid in ("O", "M", "D"):
+        g.add_node(GraphNode(nid, nid, 12.97, 77.59, "bus"))
+
+    # Five non-dominated parallel trade-offs from O -> M with distinct walk distances / times / fares
+    for i in range(5):
+        g.add_edge(GraphEdge(f"p_{i}", "O", "D", EdgeType.TRANSIT, "bus", 1000.0, 100 + i * 50, 50.0 - i * 8.0, route_id=f"R{i}"))
+
+    router = ParetoDijkstraRouter(g, transfer_penalty_sec=120)
+    res_untrunc = router.search("O", "D", departure_time_sec=0, allowed_modes={"bus", "walk"}, max_labels_per_node=16)
+    assert len(res_untrunc) == 5
+    assert router.last_search_stats["truncations"] == 0
+    assert router.last_search_stats["max_frontier_size"] == 5
+
+    # Tight cap forces truncation on intermediate node M
+    g2 = MultimodalGraph()
+    for nid in ("O", "M", "D"):
+        g2.add_node(GraphNode(nid, nid, 12.97, 77.59, "bus"))
+    for i in range(5):
+        g2.add_edge(GraphEdge(f"m_{i}", "O", "M", EdgeType.TRANSIT, "bus", 500.0, 100 + i * 50, 50.0 - i * 8.0, route_id="SAME"))
+    g2.add_edge(GraphEdge("tail", "M", "D", EdgeType.TRANSIT, "bus", 500.0, 100, 5.0, route_id="SAME"))
+
+    router2 = ParetoDijkstraRouter(g2, transfer_penalty_sec=120)
+    router2.search("O", "D", departure_time_sec=0, allowed_modes={"bus", "walk"}, max_labels_per_node=2)
+    assert router2.last_search_stats["truncations"] >= 1
+    assert router2.last_search_stats["max_frontier_size"] == 3
+
+
+def test_dominates_or_equal_matches_oracle_including_ulp_boundaries():
+    import random
+
+    tol = 1e-4
+    # Exact IEEE-754 1-ULP boundary that broke naive `<= +tol` shortcut:
+    a = SearchState("N", 101, 20.0001, 0, 49.9999, "bus", [], non_metro_fare_inr=20.0001)
+    b = SearchState("N", 101, 20.0001, 0, 50.0, "bus", [], non_metro_fare_inr=20.0001)
+    assert a.dominates_or_equal(b, tol) == (a.dominates(b, tol) or a.equivalent_to(b, tol))
+
+    rng = random.Random(20270102)
+    for _ in range(10000):
+        def mk():
+            mode = rng.choice(("closed", "metro", "bus_ord", "bus_vaj"))
+            t = rng.choice((100, 101, 200))
+            tr = rng.choice((0, 1, 2))
+            w = rng.choice((0.0, 50.0, 50.0 + tol, 50.0 - tol, 100.0))
+            nm = rng.choice((0.0, 20.0, 20.0 + tol, 20.0 - tol, 35.0))
+            md = rng.choice((1000.0, 1000.0 + tol, 1000.0 - tol, 2500.0)) if mode == "metro" else 0.0
+            bd = rng.choice((500.0, 500.0 + tol, 500.0 - tol, 1500.0)) if mode.startswith("bus") else 0.0
+            bt = "bmtc_ordinary" if mode == "bus_ord" else ("bmtc_vajra" if mode == "bus_vaj" else None)
+            fare = nm + (10.0 if md > 0 else (15.0 if bd > 0 else 0.0))
+            return SearchState("N", t, fare, tr, w, "bus", [], non_metro_fare_inr=nm, metro_dist_m=md, bus_dist_m=bd, bus_fare_tier=bt)
+
+        s1, s2 = mk(), mk()
+        assert s1.dominates_or_equal(s2, tol) == (s1.dominates(s2, tol) or s1.equivalent_to(s2, tol))
+
+
+def test_persistent_parent_pointer_path_reconstruction_and_branch_isolation():
+    e1 = GraphEdge("e1", "O", "A", EdgeType.TRANSIT, "bus", 500.0, 100, 10.0, route_id="R1")
+    e2a = GraphEdge("e2a", "A", "D1", EdgeType.TRANSIT, "bus", 600.0, 120, 5.0, route_id="R1")
+    e2b = GraphEdge("e2b", "A", "D2", EdgeType.TRANSIT, "metro", 700.0, 80, 15.0, route_id="M1")
+
+    root = SearchState("O", 0, 0.0, 0, 0.0, "origin", [])
+    s1 = SearchState("A", 100, 10.0, 0, 0.0, "bus", [], _prev_state=root, _last_step=(e1, 30))
+    b1 = SearchState("D1", 220, 15.0, 0, 0.0, "bus", [], _prev_state=s1, _last_step=(e2a, 0))
+    b2 = SearchState("D2", 300, 25.0, 1, 0.0, "metro", [], _prev_state=s1, _last_step=(e2b, 120))
+
+    assert s1.last_edge() is e1
+    assert b1.last_edge() is e2a
+    assert b2.last_edge() is e2b
+    assert b1.reconstruct_path() == [(e1, 30), (e2a, 0)]
+    assert b2.reconstruct_path() == [(e1, 30), (e2b, 120)]
+
+    # Finalized states materialize plain lists without mutating sibling branches
+    f1 = b1.finalized()
+    assert f1.path == [(e1, 30), (e2a, 0)]
+    assert f1._prev_state is None and f1._last_step is None
+    assert b2.reconstruct_path() == [(e1, 30), (e2b, 120)]

@@ -5,8 +5,9 @@ Historical migrations 001-005 are frozen and must not be rewritten by this tool.
 import argparse
 import json
 import math
+import re
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 
 def haversine_meters(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
@@ -57,7 +58,18 @@ def resolve_internal_metro_transfer(edge: Dict[str, Any], stop_map: Dict[str, Di
     return is_internal
 
 
-def render_sql(data: Dict[str, Any], migration_label: str = "007: Stage 3 Milestone 2 — Namma Metro Completeness") -> str:
+def extract_segment_ids_from_sql(sql_path: Path) -> List[str]:
+    sql = sql_path.read_text(encoding="utf-8")
+    start = sql.index("-- 3. Transit Segments")
+    end = sql.index("-- 4. Transfer Edges", start)
+    return re.findall(r"^\('([^']+)'", sql[start:end], re.M)
+
+
+def render_sql(
+    data: Dict[str, Any],
+    migration_label: str = "007: Stage 3 Milestone 2 — Namma Metro Completeness",
+    obsolete_segment_ids: Optional[List[str]] = None,
+) -> str:
     stops = data.get("stops", [])
     routes = data.get("transit_routes", [])
     transfers = data.get("transfer_edges", [])
@@ -190,17 +202,34 @@ def render_sql(data: Dict[str, Any], migration_label: str = "007: Stage 3 Milest
         "    is_same_station = EXCLUDED.is_same_station,",
         "    internal_metro_transfer = EXCLUDED.internal_metro_transfer;",
         "",
-        "-- 5. Remove obsolete segments ONLY for the canonical routes synced above.",
-        "--    Unrelated routes and their segments are never modified or deleted.",
-        "DELETE FROM transit_segments",
-        "WHERE route_id IN (",
-        ",\n".join(f"    {sql_str(r['id'])}" for r in routes),
-        ")",
-        "  AND id NOT IN (",
-        ",\n".join(f"    {sql_str(seg_id)}" for seg_id in canonical_seg_ids),
-        ");",
-        "",
     ])
+    if obsolete_segment_ids is not None:
+        explicit_obsolete = sorted(set(obsolete_segment_ids) - set(canonical_seg_ids))
+        lines.extend([
+            f"-- 5. Remove ONLY the exact {len(explicit_obsolete)} obsolete canonical segment IDs.",
+            "--    Custom/unrelated segments are never deleted, even on canonical routes.",
+        ])
+        if explicit_obsolete:
+            lines.extend([
+                "DELETE FROM transit_segments",
+                "WHERE id IN (",
+                ",\n".join(f"    {sql_str(seg_id)}" for seg_id in explicit_obsolete),
+                ");",
+                "",
+            ])
+    else:
+        lines.extend([
+            "-- 5. Remove obsolete segments ONLY for the canonical routes synced above.",
+            "--    Unrelated routes and their segments are never modified or deleted.",
+            "DELETE FROM transit_segments",
+            "WHERE route_id IN (",
+            ",\n".join(f"    {sql_str(r['id'])}" for r in routes),
+            ")",
+            "  AND id NOT IN (",
+            ",\n".join(f"    {sql_str(seg_id)}" for seg_id in canonical_seg_ids),
+            ");",
+            "",
+        ])
     return "\n".join(lines)
 
 
@@ -221,13 +250,20 @@ def main() -> None:
         "--label",
         default="007: Stage 3 Milestone 2 — Namma Metro Completeness",
     )
+    parser.add_argument(
+        "--obsolete-from",
+        type=Path,
+        default=None,
+        help="Optional prior migration SQL whose superseded segment IDs should be explicitly deleted via WHERE id IN (...).",
+    )
     args = parser.parse_args()
 
-    if args.output.name.startswith(("001_", "002_", "003_", "004_", "005_", "006_", "007_", "008_")):
+    if args.output.name.startswith(("001_", "002_", "003_", "004_", "005_", "006_", "007_", "008_", "009_")):
         raise ValueError(f"Refusing to overwrite frozen historical migration: {args.output.name}")
 
     data = json.loads(args.network.read_text(encoding="utf-8"))
-    sql = render_sql(data, migration_label=args.label)
+    obsolete_ids = extract_segment_ids_from_sql(args.obsolete_from) if args.obsolete_from else None
+    sql = render_sql(data, migration_label=args.label, obsolete_segment_ids=obsolete_ids)
     args.output.write_text(sql, encoding="utf-8")
     print(f"Wrote {args.output} ({len(sql)} bytes)")
 

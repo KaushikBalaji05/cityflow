@@ -20,18 +20,105 @@ def valid_line(points):
                     and abs(p[0]) <= 180 and abs(p[1]) <= 90 for p in points))
 
 
+def _default_gtfs_overlay_paths() -> list[Path]:
+    root = Path(__file__).resolve().parents[3] / "data/bengaluru/gtfs_compiled"
+    return [
+        root / "batch1_geometries.json",
+        root / "batch2_geometries.json",
+        root / "batch3_geometries.json",
+        root / "batch4_geometries.json",
+    ]
+
+
+def load_gtfs_overlay_paths() -> list[Path]:
+    """
+    Returns configured optional GTFS geometry overlay file paths.
+    Controlled by:
+      - ENABLE_GTFS_GEOMETRY: falsy values ('0', 'false', 'no', 'off') disable overlays.
+      - GTFS_GEOMETRY_PATHS: optional comma-separated override list of JSON paths.
+    """
+    enabled = os.getenv("ENABLE_GTFS_GEOMETRY", "true").strip().lower()
+    if enabled in ("0", "false", "no", "off"):
+        return []
+    raw_paths = os.getenv("GTFS_GEOMETRY_PATHS")
+    if raw_paths is not None:
+        return [Path(p.strip()) for p in raw_paths.split(",") if p.strip()]
+    return _default_gtfs_overlay_paths()
+
+
+def _format_gtfs_source(record: dict) -> str | None:
+    source = record.get("source")
+    feed_version = record.get("feed_version")
+    license_id = record.get("license")
+    if not (
+        isinstance(source, str) and source.strip()
+        and isinstance(feed_version, str) and feed_version.strip()
+        and isinstance(license_id, str) and license_id.strip()
+    ):
+        return None
+    src_label = source.strip()
+    if src_label.startswith("https://github.com/"):
+        src_label = src_label[len("https://github.com/"):]
+    elif src_label.startswith("http://github.com/"):
+        src_label = src_label[len("http://github.com/"):]
+    return f"{src_label} (feed {feed_version.strip()}, {license_id.strip()})"
+
+
 def load_catalog():
+    logger = logging.getLogger(__name__)
     default = Path(__file__).resolve().parents[3] / "data/raw/geometry/transit.json"
     path = Path(os.getenv("TRANSIT_GEOMETRY_PATH", default))
+    catalog: dict = {}
     try:
-        catalog = json.loads(path.read_text(encoding="utf-8"))
-        if isinstance(catalog, dict):
-            return catalog
+        loaded = json.loads(path.read_text(encoding="utf-8"))
+        if isinstance(loaded, dict):
+            catalog = dict(loaded)
+        else:
+            logger.warning("Transit geometry catalog is not a JSON object: %s", path)
     except FileNotFoundError:
         pass
     except (ValueError, OSError):
-        logging.getLogger(__name__).warning("Transit geometry catalog could not be loaded")
-    return {}
+        logger.warning("Transit geometry catalog could not be loaded: %s", path)
+
+    # Load optional GTFS overlays strictly as fallback for routes absent from OSM catalog.
+    for overlay_path in load_gtfs_overlay_paths():
+        try:
+            overlay = json.loads(overlay_path.read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            logger.warning("Optional GTFS geometry overlay not found: %s", overlay_path)
+            continue
+        except (ValueError, OSError):
+            logger.warning("Optional GTFS geometry overlay could not be loaded: %s", overlay_path)
+            continue
+
+        if not isinstance(overlay, dict):
+            logger.warning("Optional GTFS geometry overlay is not a JSON object: %s", overlay_path)
+            continue
+
+        for route_id, record in overlay.items():
+            if not isinstance(route_id, str) or not route_id:
+                continue
+            if route_id in catalog:
+                # OSM (or earlier loaded catalog entry) always takes precedence.
+                continue
+            if not isinstance(record, dict) or not isinstance(record.get("segments"), dict):
+                logger.warning("Skipping malformed GTFS geometry record for %s in %s", route_id, overlay_path)
+                continue
+            formatted_source = _format_gtfs_source(record)
+            if not formatted_source:
+                logger.warning("Skipping GTFS geometry record missing provenance for %s in %s", route_id, overlay_path)
+                continue
+            valid_segments = {
+                seg_key: pts
+                for seg_key, pts in record["segments"].items()
+                if isinstance(seg_key, str) and valid_line(pts)
+            }
+            if valid_segments:
+                catalog[route_id] = {
+                    "source": formatted_source,
+                    "segments": valid_segments,
+                }
+    return catalog
 
 
 def transit_shape(leg: RouteLeg, catalog):

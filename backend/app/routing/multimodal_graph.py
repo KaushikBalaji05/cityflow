@@ -103,13 +103,42 @@ class SearchState:
     metro_dist_m: float = 0.0
     bus_dist_m: float = 0.0
     bus_fare_tier: Optional[str] = None
+    _prev_state: Optional["SearchState"] = field(default=None, repr=False, compare=False)
+    _last_step: Optional[Tuple[GraphEdge, int]] = field(default=None, repr=False, compare=False)
+
+    def last_edge(self) -> Optional[GraphEdge]:
+        """O(1) access to the most recent edge without reconstructing the full path."""
+        if self._last_step is not None:
+            return self._last_step[0]
+        if self.path:
+            return self.path[-1][0]
+        return None
+
+    def reconstruct_path(self) -> List[Tuple[GraphEdge, int]]:
+        """
+        Returns the full ordered (edge, wait_and_transfer_sec) sequence.
+        Materializes persistent parent-pointer chains on demand without mutating
+        shared state; returns self.path directly when already populated.
+        """
+        if self._last_step is None:
+            return self.path
+        steps: List[Tuple[GraphEdge, int]] = []
+        curr: Optional[SearchState] = self
+        while curr is not None and curr._last_step is not None:
+            steps.append(curr._last_step)
+            curr = curr._prev_state
+        steps.reverse()
+        if curr is not None and curr.path:
+            return list(curr.path) + steps
+        return steps
 
     def finalized(self) -> "SearchState":
         """
         Returns a copy with any active metro or BMTC bus run closed (for global
-        destination comparison where only the final actual journey fare matters).
+        destination comparison where only the final actual journey fare matters)
+        and with `path` materialized as a full list.
         """
-        if self.metro_dist_m == 0.0 and self.bus_dist_m == 0.0:
+        if self.metro_dist_m == 0.0 and self.bus_dist_m == 0.0 and self._last_step is None:
             return self
         return SearchState(
             node_id=self.node_id,
@@ -118,7 +147,7 @@ class SearchState:
             transfers=self.transfers,
             walk_dist_m=self.walk_dist_m,
             current_mode=self.current_mode,
-            path=self.path,
+            path=self.reconstruct_path(),
             non_metro_fare_inr=self.fare_inr,
             metro_dist_m=0.0,
             bus_dist_m=0.0,
@@ -222,6 +251,56 @@ class SearchState:
             self.transfers == other.transfers and
             abs(self.walk_dist_m - other.walk_dist_m) <= tolerance
         )
+
+    def dominates_or_equal(self, other: "SearchState", tolerance: float = 1e-4) -> bool:
+        """
+        Bit-exact single-pass equivalent of `self.dominates(other, tol) or self.equivalent_to(other, tol)`.
+
+        Fast-exits on integer time/transfer comparisons and handles the IEEE-754
+        1-ULP boundary where `a < b - tol` is False yet `abs(a - b) > tol`.
+        """
+        st, ot = self.time_sec, other.time_sec
+        if st > ot:
+            return False
+        str_, otr = self.transfers, other.transfers
+        if str_ > otr:
+            return False
+        sw, ow = self.walk_dist_m, other.walk_dist_m
+        if sw > ow + tolerance:
+            return False
+
+        strict = (st < ot) or (str_ < otr) or (sw < ow - tolerance)
+        self_bus = self.bus_dist_m
+        other_bus = other.bus_dist_m
+        if self_bus > 0.0 or other_bus > 0.0:
+            if self.bus_fare_tier != other.bus_fare_tier:
+                return False
+            snm, onm = self.non_metro_fare_inr, other.non_metro_fare_inr
+            if snm > onm + tolerance or self_bus > other_bus + tolerance:
+                return False
+            smd, omd = self.metro_dist_m, other.metro_dist_m
+            if smd > omd + tolerance:
+                return False
+            if strict or snm < onm - tolerance or self_bus < other_bus - tolerance or smd < omd - tolerance:
+                return True
+            return abs(sw - ow) <= tolerance and abs(snm - onm) <= tolerance and abs(self_bus - other_bus) <= tolerance and abs(smd - omd) <= tolerance
+
+        self_metro = self.metro_dist_m
+        other_metro = other.metro_dist_m
+        if self_metro > 0.0 or other_metro > 0.0:
+            snm, onm = self.non_metro_fare_inr, other.non_metro_fare_inr
+            if snm > onm + tolerance or self_metro > other_metro + tolerance:
+                return False
+            if strict or snm < onm - tolerance or self_metro < other_metro - tolerance:
+                return True
+            return abs(sw - ow) <= tolerance and abs(snm - onm) <= tolerance and abs(self_metro - other_metro) <= tolerance
+
+        sf, of = self.fare_inr, other.fare_inr
+        if sf > of + tolerance:
+            return False
+        if strict or sf < of - tolerance:
+            return True
+        return abs(sw - ow) <= tolerance and abs(sf - of) <= tolerance
 
 
 class _CombinedNodesView:

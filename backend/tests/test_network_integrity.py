@@ -42,6 +42,7 @@ MIGRATION_005_PATH = REPO_ROOT / "backend" / "migrations" / "005_sync_canonical_
 MIGRATION_006_PATH = REPO_ROOT / "backend" / "migrations" / "006_stage3_schema_prep.sql"
 MIGRATION_007_PATH = REPO_ROOT / "backend" / "migrations" / "007_metro_completeness.sql"
 MIGRATION_008_PATH = REPO_ROOT / "backend" / "migrations" / "008_cleanup_legacy_transfers.sql"
+MIGRATION_009_PATH = REPO_ROOT / "backend" / "migrations" / "009_sync_m3d_network.sql"
 
 BENGALURU_BOUNDS = (12.70, 13.27, 77.35, 77.90)  # min_lat, max_lat, min_lon, max_lon
 METRO_SPEED_KMH = (12.0, 70.0)
@@ -212,21 +213,57 @@ def test_expected_metro_sequences_and_direction_symmetry(network_data, stops_by_
                 f"Non-operational metro stop leaked into canonical network: {s['id']} ({s['name']})"
             )
 
-    pairs = [
+    # Exact-reversal symmetry for curated metro lines and non-GTFS-compiled bus routes
+    exact_reversal_pairs = [
         ("metro_purple_eastbound", "metro_purple_westbound"),
         ("metro_green_southbound", "metro_green_northbound"),
         ("metro_yellow_southbound", "metro_yellow_northbound"),
         ("metro_pink_northbound", "metro_pink_southbound"),
-        ("bmtc_500d_southbound", "bmtc_500d_northbound"),
         ("bmtc_335e_eastbound", "bmtc_335e_westbound"),
         ("bmtc_201_eastbound", "bmtc_201_westbound"),
-        ("bmtc_365_southbound", "bmtc_365_northbound"),
     ]
-    for fwd, rev in pairs:
+    for fwd, rev in exact_reversal_pairs:
         assert rmap[fwd]["stops"] == list(reversed(rmap[rev]["stops"])), f"Stop asymmetry: {fwd}/{rev}"
         assert rmap[fwd]["segment_travel_times"] == list(reversed(rmap[rev]["segment_travel_times"])), (
             f"Travel-time asymmetry: {fwd}/{rev}"
         )
+
+    # Directional-pair integrity for real GTFS-compiled BMTC corridors (opposite-side stops
+    # and one-way street loops mean forward/reverse lists are legitimately asymmetric).
+    gtfs_pairs = [
+        ("bmtc_500d_northbound", "bmtc_500d_southbound", "northbound", "southbound"),
+        ("bmtc_365_northbound", "bmtc_365_southbound", "northbound", "southbound"),
+        ("bmtc_g4_northbound", "bmtc_g4_southbound", "northbound", "southbound"),
+        ("bmtc_mf12_northbound", "bmtc_mf12_southbound", "northbound", "southbound"),
+        ("bmtc_375d_westbound", "bmtc_375d_eastbound", "westbound", "eastbound"),
+        ("bmtc_401m_northbound", "bmtc_401m_southbound", "northbound", "southbound"),
+        ("bmtc_501c_northbound", "bmtc_501c_southbound", "northbound", "southbound"),
+        ("bmtc_252f_westbound", "bmtc_252f_eastbound", "westbound", "eastbound"),
+        ("bmtc_225c_southbound", "bmtc_225c_northbound", "southbound", "northbound"),
+        ("bmtc_v500ca_westbound", "bmtc_v500ca_eastbound", "westbound", "eastbound"),
+        ("bmtc_600f_eastbound", "bmtc_600f_westbound", "eastbound", "westbound"),
+        ("bmtc_mf5_northbound", "bmtc_mf5_southbound", "northbound", "southbound"),
+        ("bmtc_342f_westbound", "bmtc_342f_eastbound", "westbound", "eastbound"),
+        ("bmtc_507_westbound", "bmtc_507_eastbound", "westbound", "eastbound"),
+        ("bmtc_290e_southbound", "bmtc_290e_northbound", "southbound", "northbound"),
+        ("bmtc_401_southbound", "bmtc_401_northbound", "southbound", "northbound"),
+        ("bmtc_13_northbound", "bmtc_13_southbound", "northbound", "southbound"),
+        ("bmtc_g3_southbound", "bmtc_g3_northbound", "southbound", "northbound"),
+    ]
+    for fwd, rev, fwd_dir, rev_dir in gtfs_pairs:
+        rf, rr = rmap[fwd], rmap[rev]
+        assert rf["direction"] == fwd_dir and rr["direction"] == rev_dir
+        assert rf["gtfs_route_id"] == rr["gtfs_route_id"]
+        assert rf["gtfs_direction_id"] != rr["gtfs_direction_id"]
+        u0, v0 = stops_by_id[rf["stops"][0]], stops_by_id[rr["stops"][-1]]
+        u1, v1 = stops_by_id[rf["stops"][-1]], stops_by_id[rr["stops"][0]]
+        assert haversine_distance_meters(u0["lat"], u0["lon"], v0["lat"], v0["lon"]) <= 250.0, (
+            f"Start/end terminus mismatch: {fwd}/{rev}"
+        )
+        assert haversine_distance_meters(u1["lat"], u1["lon"], v1["lat"], v1["lon"]) <= 250.0, (
+            f"End/start terminus mismatch: {fwd}/{rev}"
+        )
+        assert len(rf["stops"]) >= 10 and len(rr["stops"]) >= 10
 
 
 def test_transfer_edges_plausible_symmetric_and_well_typed(network_data, stops_by_id):
@@ -319,50 +356,46 @@ def test_routes_have_explicit_short_name_and_direction(network_data):
             assert short_name in ("Purple", "Green", "Yellow", "Pink"), f"Unexpected metro short_name: {short_name}"
 
 
-def _pre_stage_3b_snapshot(network_data):
-    """
-    Reverts Stage 3B coordinate corrections recorded in metadata.coordinate_corrections
-    so frozen historical migration 007_metro_completeness.sql can remain byte-for-byte
-    intact while still verifying parity against its source state until migration 009
-    is generated in Stage 3 M3C.
-    """
-    import copy
-
-    snap = copy.deepcopy(network_data)
-    m3b_fixes = {
-        c["stop_id"]: c
-        for c in snap.get("metadata", {}).get("coordinate_corrections", [])
-        if c.get("stage") == "3B"
-    }
-    for s in snap["stops"]:
-        fix = m3b_fixes.get(s["id"])
-        if fix is not None:
-            s["lat"] = fix["old_lat"]
-            s["lon"] = fix["old_lon"]
-    return snap
-
-
 def test_migrations_005_006_frozen_and_007_matches_canonical_network_json(network_data):
-    # Historical migrations 005 & 006 remain preserved untouched.
-    for frozen_path in (MIGRATION_005_PATH, MIGRATION_006_PATH):
+    # Historical migrations 005-009 remain frozen and untouched.
+    for frozen_path in (MIGRATION_005_PATH, MIGRATION_006_PATH, MIGRATION_007_PATH, MIGRATION_008_PATH, MIGRATION_009_PATH):
         assert frozen_path.exists(), f"Historical migration {frozen_path.name} must remain present"
         frozen_sql = frozen_path.read_text(encoding="utf-8")
         assert not re.search(r"^\s*(BEGIN|COMMIT)\s*;", frozen_sql, re.I | re.M)
         assert "TRUNCATE" not in frozen_sql.upper()
 
-    # Migration 007 remains frozen as the M2 snapshot (pending M3C migration 009 for
-    # Stage 3B coordinate repairs), and must match the pre-3B canonical state byte-for-byte.
-    assert MIGRATION_007_PATH.exists(), "Migration 007 must exist"
-    expected_sql = render_sql(_pre_stage_3b_snapshot(network_data))
-    actual_sql = MIGRATION_007_PATH.read_text(encoding="utf-8")
-    assert actual_sql == expected_sql, (
-        "007_metro_completeness.sql drifted from the pre-Stage-3B canonical snapshot"
+    assert not list((REPO_ROOT / "backend" / "migrations").glob("010_*.sql"))
+
+    # Validate migration 009 deletes ONLY the exact 28 obsolete segment IDs via explicit id IN (...)
+    sql_009 = MIGRATION_009_PATH.read_text(encoding="utf-8")
+    assert "ON CONFLICT" in sql_009
+    assert "NOT IN" not in sql_009.upper()
+    assert "geocoding_cache" not in sql_009.lower()
+    deletes_009 = re.findall(r"DELETE\s+FROM\s+[^;]+;", sql_009, re.I | re.S)
+    assert len(deletes_009) == 1, f"Expected exactly 1 explicit DELETE statement in 009, found {len(deletes_009)}"
+    assert deletes_009[0].upper().startswith("DELETE FROM TRANSIT_SEGMENTS")
+    assert "WHERE id IN (" in deletes_009[0]
+    assert "route_id IN (" not in deletes_009[0]
+    del_ids_009 = re.findall(r"'([^']+)'", deletes_009[0])
+    assert len(del_ids_009) == 28
+    assert len(set(del_ids_009)) == 28
+    seg_007_sec = MIGRATION_007_PATH.read_text(encoding="utf-8")
+    seg_007_ids = set(re.findall(r"^\('([^']+)'", seg_007_sec[seg_007_sec.index("-- 3. Transit Segments"):seg_007_sec.index("-- 4. Transfer Edges")], re.M))
+    cur_seg_ids = {f"{r['id']}_{i}_{u}_{v}" for r in network_data["transit_routes"] for i, (u, v) in enumerate(zip(r["stops"], r["stops"][1:]))}
+    assert set(del_ids_009) == (seg_007_ids - cur_seg_ids)
+
+    # Confirm sync_network_sql.py CLI refuses to overwrite frozen migration 009
+    import subprocess, sys
+    proc = subprocess.run(
+        [sys.executable, str(REPO_ROOT / "backend" / "scripts" / "sync_network_sql.py"),
+         "--network", str(NETWORK_PATH), "--output", str(MIGRATION_009_PATH)],
+        capture_output=True, text=True,
     )
-    # Also verify render_sql produces valid SQL for the current post-3B network.json.
-    current_sql = render_sql(network_data)
-    assert "ON CONFLICT" in current_sql and "TRUNCATE" not in current_sql.upper()
+    assert proc.returncode != 0 and "Refusing to overwrite frozen historical migration: 009_" in (proc.stderr + proc.stdout)
+
+    # Verify frozen migration 007 retains its expected DDL & single scoped DELETE.
+    actual_sql = MIGRATION_007_PATH.read_text(encoding="utf-8")
     assert actual_sql.lstrip().startswith("--")
-    assert not re.search(r"^\s*(BEGIN|COMMIT)\s*;", actual_sql, re.I | re.M)
     assert re.search(
         r"ALTER TABLE\s+transit_routes\s+ADD COLUMN IF NOT EXISTS\s+direction\s+VARCHAR\(32\);",
         actual_sql,
@@ -379,15 +412,24 @@ def test_migrations_005_006_frozen_and_007_matches_canonical_network_json(networ
         re.I | re.S,
     )
     assert "ON CONFLICT" in actual_sql
-    assert "TRUNCATE" not in actual_sql.upper()
 
-    # Only one DELETE is allowed, and it must be strictly scoped to canonical routes/segments
-    deletes = re.findall(r"DELETE\s+FROM\s+[^;]+;", actual_sql, re.I | re.S)
-    assert len(deletes) == 1, f"Expected exactly 1 scoped DELETE statement, found {len(deletes)}"
-    del_stmt = deletes[0]
-    assert del_stmt.upper().startswith("DELETE FROM TRANSIT_SEGMENTS")
-    assert "WHERE route_id IN (" in del_stmt
-    assert "AND id NOT IN (" in del_stmt
+    deletes_007 = re.findall(r"DELETE\s+FROM\s+[^;]+;", actual_sql, re.I | re.S)
+    assert len(deletes_007) == 1, f"Expected exactly 1 scoped DELETE statement in 007, found {len(deletes_007)}"
+    assert deletes_007[0].upper().startswith("DELETE FROM TRANSIT_SEGMENTS")
+    assert "WHERE route_id IN (" in deletes_007[0]
+    assert "AND id NOT IN (" in deletes_007[0]
+
+    # Verify render_sql produces valid, deterministic, conflict-safe SQL for the
+    # current canonical network.json (ready for future migration 009).
+    current_sql = render_sql(network_data)
+    assert current_sql == render_sql(network_data), "render_sql output must be deterministic"
+    assert "ON CONFLICT" in current_sql and "TRUNCATE" not in current_sql.upper()
+    assert not re.search(r"^\s*(BEGIN|COMMIT)\s*;", current_sql, re.I | re.M)
+    deletes_cur = re.findall(r"DELETE\s+FROM\s+[^;]+;", current_sql, re.I | re.S)
+    assert len(deletes_cur) == 1
+    assert deletes_cur[0].upper().startswith("DELETE FROM TRANSIT_SEGMENTS")
+    assert "WHERE route_id IN (" in deletes_cur[0]
+    assert "AND id NOT IN (" in deletes_cur[0]
 
 
 def test_migration_007_respects_postgres_schema_constraints(network_data, stops_by_id):
@@ -469,8 +511,8 @@ def test_migration_007_stale_segment_cleanup_is_scoped_and_idempotent(network_da
     repo = SpatialDatabaseRepository(db_path=str(db_path))
     repo.seed_from_json(str(NETWORK_PATH))
 
-    sql_007 = MIGRATION_007_PATH.read_text(encoding="utf-8")
-    del_stmt = re.search(r"DELETE\s+FROM\s+transit_segments\s+WHERE[^;]+;", sql_007, re.I | re.S).group(0)
+    current_sql = render_sql(network_data)
+    del_stmt = re.search(r"DELETE\s+FROM\s+transit_segments\s+WHERE[^;]+;", current_sql, re.I | re.S).group(0)
 
     expected_canonical_segs = sum(len(r["stops"]) - 1 for r in network_data["transit_routes"])
 
@@ -612,7 +654,12 @@ def test_auto_generated_transfers_are_valid_symmetric_and_non_duplicate(network_
         assert e.distance_meters == expected_dist
         assert e.base_duration_sec == expected_dur
         mps = e.distance_meters / e.base_duration_sec
-        assert lo_mps <= mps <= hi_mps
+        if expected_dur > 30:
+            assert lo_mps <= mps <= hi_mps
+        else:
+            # Very short interchanges (<36 m walk, e.g., Goraguntepalya East 12.2 m)
+            # hit graph_builder's 30 s minimum boarding/walk floor.
+            assert e.distance_meters / 1.2 <= 36.0 and mps <= hi_mps
 
     # Confirm the expected Graphite India <-> Nallurhalli and Tin Factory <-> Benniganahalli
     # interchanges are valid and symmetric.
@@ -787,3 +834,291 @@ def test_spatial_grid_auto_transfers_match_brute_force_and_are_deterministic(net
             for i in range(250)
         ]
         assert [(u["id"], v["id"], d) for u, v, d in find_auto_transfer_pairs(rand_stops)] == _brute_force_auto_pairs(rand_stops)
+
+
+def test_batch1_gtfs_provenance_geometry_and_simulator_refs(network_data, stops_by_id):
+    """Validates M3D Batch 1 route metadata, GTFS provenance, real shape geometry, and G-4 simulator sync."""
+    from app.streaming.simulator import BengaluruMobilitySimulator
+
+    compiled_dir = REPO_ROOT / "data" / "bengaluru" / "gtfs_compiled"
+    manifest = json.loads((compiled_dir / "manifest.json").read_text(encoding="utf-8"))
+    mapping = json.loads((compiled_dir / "batch1_stop_mapping.json").read_text(encoding="utf-8"))
+    geom = json.loads((compiled_dir / "batch1_geometries.json").read_text(encoding="utf-8"))
+
+    assert mapping["archive_sha256"] == manifest["source"]["archive_sha256"]
+    assert mapping["feed_version"] == manifest["source"]["feed_version"]
+    assert mapping["license"] == "ODbL-1.0"
+
+    rmap = {r["id"]: r for r in network_data["transit_routes"]}
+    expected_batch1 = {
+        "bmtc_500d_northbound": "BMTC:547f8d325735",
+        "bmtc_500d_southbound": "BMTC:547f8d325735",
+        "bmtc_365_northbound": "BMTC:a0d04378f379",
+        "bmtc_365_southbound": "BMTC:a0d04378f379",
+        "bmtc_g4_northbound": "BMTC:428d2cd439bb",
+        "bmtc_g4_southbound": "BMTC:428d2cd439bb",
+        "bmtc_mf12_northbound": "BMTC:ee032b944e72",
+        "bmtc_mf12_southbound": "BMTC:ee032b944e72",
+        "bmtc_375d_westbound": "BMTC:f24361ed9448",
+        "bmtc_375d_eastbound": "BMTC:f24361ed9448",
+    }
+    for rid, gtfs_rid in expected_batch1.items():
+        r = rmap[rid]
+        assert r["gtfs_route_id"] == gtfs_rid
+        assert r["fare_tier"] == "bmtc_ordinary"
+        assert 240 <= r["headway_seconds"] <= 1800
+        assert "GTFS" in r.get("headway_source", "")
+        assert rid in geom
+        rec = geom[rid]
+        assert rec["gtfs_route_id"] == gtfs_rid
+        assert rec["license"] == "ODbL-1.0"
+        assert rec["shape_id"]
+        adjacent = {f"{a}/{b}" for a, b in zip(r["stops"], r["stops"][1:])}
+        for pk, pts in rec["segments"].items():
+            assert pk in adjacent, f"Non-adjacent Batch 1 geometry segment {rid}:{pk}"
+            assert isinstance(pts, list) and len(pts) >= 2 and pts[0] != pts[-1]
+            for lon, lat in pts:
+                assert math.isfinite(lon) and math.isfinite(lat)
+                assert 12.70 <= lat <= 13.27 and 77.35 <= lon <= 77.90
+        assert rec["segments_mapped"] + rec["segments_missing"] == len(adjacent)
+
+    # All newly created Batch 1 GTFS stops must retain gtfs_stop_ids provenance
+    new_gtfs_stops = [s for s in network_data["stops"] if s.get("line") == "BMTC M3D Batch 1"]
+    assert len(new_gtfs_stops) == 129
+    for s in new_gtfs_stops:
+        assert isinstance(s.get("gtfs_stop_ids"), list) and len(s["gtfs_stop_ids"]) >= 1
+
+    # Scope guards: legacy 201 preserved; no V-335E, 201-G, or KIA-9 added
+    assert "bmtc_201_eastbound" in rmap and "bmtc_201_westbound" in rmap
+    assert not any("kia9" in rid or "201g" in rid or "v335" in rid for rid in rmap)
+
+    # G-4 simulator reference drift resolved for both canonical directions
+    sim = BengaluruMobilitySimulator()
+    g4_refs = [entry for seg in sim.segments for entry in seg["routes"] if entry[0].startswith("bmtc_g4_")]
+    assert {entry[0] for entry in g4_refs} == {"bmtc_g4_southbound", "bmtc_g4_northbound"}
+    assert len(g4_refs) == 2
+    for g4_rid, g4_name, g4_sid, g4_mode in g4_refs:
+        assert g4_rid in rmap and g4_sid in rmap[g4_rid]["stops"]
+        assert g4_mode == rmap[g4_rid]["mode"] == "bus"
+        assert "Bannerughatta" in g4_name
+
+
+def test_batch2_gtfs_provenance_geometry_and_transfers(network_data, stops_by_id):
+    """Validates M3D Batch 2 route metadata, 401-M modal selection, real GTFS shape geometry, and Batch 1 regression guards."""
+    compiled_dir = REPO_ROOT / "data" / "bengaluru" / "gtfs_compiled"
+    manifest = json.loads((compiled_dir / "manifest.json").read_text(encoding="utf-8"))
+    mapping = json.loads((compiled_dir / "batch2_stop_mapping.json").read_text(encoding="utf-8"))
+    geom = json.loads((compiled_dir / "batch2_geometries.json").read_text(encoding="utf-8"))
+
+    assert mapping["archive_sha256"] == manifest["source"]["archive_sha256"]
+    assert mapping["feed_version"] == manifest["source"]["feed_version"]
+    assert mapping["license"] == "ODbL-1.0"
+
+    rmap = {r["id"]: r for r in network_data["transit_routes"]}
+    expected_batch2 = {
+        "bmtc_401m_northbound": "BMTC:e0c7829c0795",
+        "bmtc_401m_southbound": "BMTC:e0c7829c0795",
+        "bmtc_501c_northbound": "BMTC:0479f09d6cb2",
+        "bmtc_501c_southbound": "BMTC:0479f09d6cb2",
+        "bmtc_252f_westbound": "BMTC:a6e0d96245d1",
+        "bmtc_252f_eastbound": "BMTC:a6e0d96245d1",
+        "bmtc_225c_southbound": "BMTC:f07459200ee0",
+        "bmtc_225c_northbound": "BMTC:f07459200ee0",
+    }
+    for rid, gtfs_rid in expected_batch2.items():
+        r = rmap[rid]
+        assert r["gtfs_route_id"] == gtfs_rid
+        assert r["fare_tier"] == "bmtc_ordinary"
+        assert 240 <= r["headway_seconds"] <= 1800
+        assert "GTFS" in r.get("headway_source", "")
+        assert rid in geom
+        rec = geom[rid]
+        assert rec["gtfs_route_id"] == gtfs_rid
+        assert rec["license"] == "ODbL-1.0"
+        assert rec["shape_id"]
+        adjacent = {f"{a}/{b}" for a, b in zip(r["stops"], r["stops"][1:])}
+        assert rec["segments_missing"] == 0, f"Unexpected missing Batch 2 geometry in {rid}"
+        assert rec["segments_mapped"] == len(adjacent)
+        for pk, pts in rec["segments"].items():
+            assert pk in adjacent, f"Non-adjacent Batch 2 geometry segment {rid}:{pk}"
+            assert isinstance(pts, list) and len(pts) >= 2 and pts[0] != pts[-1]
+            for lon, lat in pts:
+                assert math.isfinite(lon) and math.isfinite(lat)
+                assert 12.70 <= lat <= 13.27 and 77.35 <= lon <= 77.90
+
+    # 401-M modal pattern explicitly selected over 1-trip/2-trip variants
+    v401 = [v for v in mapping["variant_decisions"] if v["corridor"] == "401-M"]
+    assert len(v401) == 2
+    for v in v401:
+        assert v["selected_stop_count"] == 38
+        assert v["selected_trip_count"] in (174, 180)
+        assert v["total_variants"] == 2
+
+    # Key canonical hub reuse: Majestic, Kengeri, Hebbal Flyover (pinned coords untouched)
+    assert "bus_majestic_kbs" in rmap["bmtc_252f_westbound"]["stops"]
+    assert "bus_majestic_kbs" in rmap["bmtc_225c_southbound"]["stops"]
+    assert "bus_hebbal_flyover" in rmap["bmtc_501c_northbound"]["stops"]
+    assert "bus_hebbal_flyover" in rmap["bmtc_501c_southbound"]["stops"]
+    assert stops_by_id["bus_hebbal_flyover"]["lat"] == pytest.approx(13.038897, abs=1e-6)
+    assert stops_by_id["bus_hebbal_flyover"]["lon"] == pytest.approx(77.589616, abs=1e-6)
+
+    # All Batch 2 stops retain gtfs_stop_ids provenance and canonical transfers stay untouched
+    b2_stops = [s for s in network_data["stops"] if s.get("line") == "BMTC M3D Batch 2"]
+    assert len(b2_stops) == 106
+    for s in b2_stops:
+        assert isinstance(s.get("gtfs_stop_ids"), list) and len(s["gtfs_stop_ids"]) >= 1
+    assert len(network_data["transfer_edges"]) == 22
+
+    # Explicit scope guards: no V-335E, 201-G, or KIA-9 added
+    assert "bmtc_201_eastbound" in rmap and "bmtc_201_westbound" in rmap
+    assert not any("kia9" in rid or "201g" in rid or "v335" in rid for rid in rmap)
+
+
+def test_batch3_gtfs_provenance_vajra_tier_and_geometry(network_data, stops_by_id):
+    """Validates M3D Batch 3 route metadata, V-500CA Vajra tier, GTFS geometry, and runtime overlay loading."""
+    from app.routing.geometry import load_catalog
+
+    compiled_dir = REPO_ROOT / "data" / "bengaluru" / "gtfs_compiled"
+    manifest = json.loads((compiled_dir / "manifest.json").read_text(encoding="utf-8"))
+    mapping = json.loads((compiled_dir / "batch3_stop_mapping.json").read_text(encoding="utf-8"))
+    geom = json.loads((compiled_dir / "batch3_geometries.json").read_text(encoding="utf-8"))
+
+    assert mapping["archive_sha256"] == manifest["source"]["archive_sha256"]
+    assert mapping["feed_version"] == manifest["source"]["feed_version"]
+    assert mapping["license"] == "ODbL-1.0"
+
+    rmap = {r["id"]: r for r in network_data["transit_routes"]}
+    expected_batch3 = {
+        "bmtc_v500ca_westbound": ("BMTC:0bbf9a9ecba4", "bmtc_vajra", 0),
+        "bmtc_v500ca_eastbound": ("BMTC:0bbf9a9ecba4", "bmtc_vajra", 0),
+        "bmtc_600f_eastbound": ("BMTC:76cc672bf8bc", "bmtc_ordinary", 0),
+        "bmtc_600f_westbound": ("BMTC:76cc672bf8bc", "bmtc_ordinary", 0),
+        "bmtc_mf5_northbound": ("BMTC:bbca8b2976ef", "bmtc_ordinary", 0),
+        "bmtc_mf5_southbound": ("BMTC:bbca8b2976ef", "bmtc_ordinary", 0),
+        "bmtc_342f_westbound": ("BMTC:e3f79795b09e", "bmtc_ordinary", 0),
+        "bmtc_342f_eastbound": ("BMTC:e3f79795b09e", "bmtc_ordinary", 0),
+        "bmtc_507_westbound": ("BMTC:1185401df4fc", "bmtc_ordinary", 2),
+        "bmtc_507_eastbound": ("BMTC:1185401df4fc", "bmtc_ordinary", 0),
+    }
+    catalog = load_catalog()
+    expected_gtfs_source = "Vonter/bmtc-gtfs (feed 20261228, ODbL-1.0)"
+    for rid, (gtfs_rid, expected_tier, expected_missing) in expected_batch3.items():
+        r = rmap[rid]
+        assert r["gtfs_route_id"] == gtfs_rid
+        assert r["fare_tier"] == expected_tier
+        assert 240 <= r["headway_seconds"] <= 1800
+        assert "GTFS" in r.get("headway_source", "")
+        rec = geom[rid]
+        assert rec["gtfs_route_id"] == gtfs_rid
+        assert rec["license"] == "ODbL-1.0"
+        assert rec["shape_id"]
+        adjacent = {f"{a}/{b}" for a, b in zip(r["stops"], r["stops"][1:])}
+        assert rec["segments_missing"] == expected_missing
+        assert rec["segments_mapped"] + rec["segments_missing"] == len(adjacent)
+        for pk, pts in rec["segments"].items():
+            assert pk in adjacent
+            assert isinstance(pts, list) and len(pts) >= 2 and pts[0] != pts[-1]
+            for lon, lat in pts:
+                assert math.isfinite(lon) and math.isfinite(lat)
+                assert 12.70 <= lat <= 13.27 and 77.35 <= lon <= 77.90
+        # Verify runtime catalog serves Batch 3 with exact ODbL-1.0 attribution
+        assert rid in catalog
+        assert catalog[rid]["source"] == expected_gtfs_source
+
+    b3_stops = [s for s in network_data["stops"] if s.get("line") == "BMTC M3D Batch 3"]
+    assert len(b3_stops) == 141
+    for s in b3_stops:
+        assert isinstance(s.get("gtfs_stop_ids"), list) and len(s["gtfs_stop_ids"]) >= 1
+    assert len(network_data["stops"]) >= 499
+    assert len(network_data["transit_routes"]) >= 40
+    assert sum(len(r["stops"]) - 1 for r in network_data["transit_routes"]) >= 1145
+    assert len(network_data["transfer_edges"]) == 22
+
+    # Key canonical hub reuse preserved without moving pinned coordinates
+    assert "bus_central_silk_board" in rmap["bmtc_mf5_northbound"]["stops"]
+    assert "bus_central_silk_board" in rmap["bmtc_v500ca_eastbound"]["stops"]
+    assert "bus_central_silk_board" in rmap["bmtc_600f_eastbound"]["stops"]
+    assert "bus_majestic_kbs" in rmap["bmtc_342f_eastbound"]["stops"]
+    assert "bus_banashankari_ttmc" in rmap["bmtc_v500ca_eastbound"]["stops"]
+    assert "bus_banashankari_ttmc" in rmap["bmtc_600f_eastbound"]["stops"]
+
+
+def test_batch4_gtfs_provenance_compact_ids_and_geometry(network_data, stops_by_id):
+    """Validates M3D Batch 4 route metadata, compact stop/segment IDs, GTFS geometry, and runtime overlay loading."""
+    from app.routing.geometry import load_catalog
+
+    compiled_dir = REPO_ROOT / "data" / "bengaluru" / "gtfs_compiled"
+    manifest = json.loads((compiled_dir / "manifest.json").read_text(encoding="utf-8"))
+    mapping = json.loads((compiled_dir / "batch4_stop_mapping.json").read_text(encoding="utf-8"))
+    geom = json.loads((compiled_dir / "batch4_geometries.json").read_text(encoding="utf-8"))
+
+    assert mapping["archive_sha256"] == manifest["source"]["archive_sha256"]
+    assert mapping["feed_version"] == manifest["source"]["feed_version"]
+    assert mapping["license"] == "ODbL-1.0"
+
+    rmap = {r["id"]: r for r in network_data["transit_routes"]}
+    expected_batch4 = {
+        "bmtc_290e_southbound": ("BMTC:c82fc564c16f", "bmtc_ordinary", 0),
+        "bmtc_290e_northbound": ("BMTC:c82fc564c16f", "bmtc_ordinary", 0),
+        "bmtc_401_southbound": ("BMTC:63b4f91cf8f3", "bmtc_ordinary", 0),
+        "bmtc_401_northbound": ("BMTC:63b4f91cf8f3", "bmtc_ordinary", 0),
+        "bmtc_13_northbound": ("BMTC:bd307a3ec329", "bmtc_ordinary", 0),
+        "bmtc_13_southbound": ("BMTC:bd307a3ec329", "bmtc_ordinary", 0),
+        "bmtc_g3_southbound": ("BMTC:ba71a391c9c4", "bmtc_ordinary", 0),
+        "bmtc_g3_northbound": ("BMTC:ba71a391c9c4", "bmtc_ordinary", 0),
+    }
+
+    b4_stops = [s for s in network_data["stops"] if s.get("line") == "BMTC M3D Batch 4"]
+    b4_stop_ids = {s["id"] for s in b4_stops}
+    assert len(b4_stops) == 104
+    for s in b4_stops:
+        assert isinstance(s.get("gtfs_stop_ids"), list) and len(s["gtfs_stop_ids"]) >= 1
+        assert len(s["id"]) <= 42, f"Batch 4 stop ID exceeds 42 chars: len={len(s['id'])} {s['id']}"
+
+    catalog = load_catalog()
+    expected_gtfs_source = "Vonter/bmtc-gtfs (feed 20261228, ODbL-1.0)"
+    for rid, (gtfs_rid, expected_tier, expected_missing) in expected_batch4.items():
+        r = rmap[rid]
+        assert r["gtfs_route_id"] == gtfs_rid
+        assert r["fare_tier"] == expected_tier
+        assert 240 <= r["headway_seconds"] <= 1800
+        assert "GTFS" in r.get("headway_source", "")
+        rec = geom[rid]
+        assert rec["gtfs_route_id"] == gtfs_rid
+        assert rec["license"] == "ODbL-1.0"
+        assert rec["shape_id"]
+        adjacent = {f"{a}/{b}" for a, b in zip(r["stops"], r["stops"][1:])}
+        assert rec["segments_missing"] == expected_missing
+        assert rec["segments_mapped"] + rec["segments_missing"] == len(adjacent)
+        for pk, pts in rec["segments"].items():
+            assert pk in adjacent
+            assert isinstance(pts, list) and len(pts) >= 2 and pts[0] != pts[-1]
+            for lon, lat in pts:
+                assert math.isfinite(lon) and math.isfinite(lat)
+                assert 12.70 <= lat <= 13.27 and 77.35 <= lon <= 77.90
+        for i, (u_id, v_id) in enumerate(zip(r["stops"], r["stops"][1:])):
+            seg_id = f"{rid}_{i}_{u_id}_{v_id}"
+            assert len(seg_id) <= 128, f"Segment ID exceeds VARCHAR(128): len={len(seg_id)} {seg_id}"
+            if u_id in b4_stop_ids or v_id in b4_stop_ids:
+                assert len(seg_id) < 110, f"New Batch 4 segment ID >= 110 chars: len={len(seg_id)} {seg_id}"
+        assert rid in catalog
+        assert catalog[rid]["source"] == expected_gtfs_source
+
+    # Final post-Batch-4 canonical network totals
+    assert len(network_data["stops"]) == 603
+    assert sum(1 for s in network_data["stops"] if s["mode"] == "metro") == 88
+    assert sum(1 for s in network_data["stops"] if s["mode"] == "bus") == 515
+    assert len(network_data["transit_routes"]) == 48
+    assert sum(len(r["stops"]) - 1 for r in network_data["transit_routes"]) == 1378
+    assert len(network_data["transfer_edges"]) == 22
+
+    # Key canonical hub reuse preserved without moving pinned coordinates
+    assert "bus_banashankari_ttmc" in rmap["bmtc_13_northbound"]["stops"]
+    assert "bus_banashankari_ttmc" in rmap["bmtc_13_southbound"]["stops"]
+    assert "bus_richmond_circle" in rmap["bmtc_13_northbound"]["stops"]
+    assert "bus_gtfs_brigade_road_73c5b5" in rmap["bmtc_g3_southbound"]["stops"]
+    assert "bus_gtfs_yeshwanthapura_bus_station_c9275a" in rmap["bmtc_401_southbound"]["stops"]
+
+    # Explicit scope guards: legacy 201 preserved; no V-335E, 201-G, or KIA-9 added
+    assert "bmtc_201_eastbound" in rmap and "bmtc_201_westbound" in rmap
+    assert not any("kia9" in rid or "201g" in rid or "v335" in rid for rid in rmap)
